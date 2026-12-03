@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: voltflow-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/voltflow}
+    username: ${SPRING_DATASOURCE_USERNAME:voltflow}
+    password: ${SPRING_DATASOURCE_PASSWORD:voltflow_dev_password}
+  jpa:
+    hibernate:
+      ddl-auto: validate
