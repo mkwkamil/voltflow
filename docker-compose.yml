@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: voltflow-db
+    environment:
+      POSTGRES_DB: voltflow
+      POSTGRES_USER: voltflow
+      POSTGRES_PASSWORD: voltflow_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - voltflow_pgdata:/var/lib/postgresql/data
+volumes:
+  voltflow_pgdata:
