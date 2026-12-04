@@ -49,18 +49,18 @@
 
 ---
 
-### [ ] Krok 2: Model rynku energii, taryf i rekomendacji (`pl.voltflow.domain.model.market`)
-- [ ] **2.1** `GridLoadStatus.java` — `enum GridLoadStatus { RECOMMENDED_USE, NORMAL, SAVING_RECOMMENDED, SAVING_REQUIRED }` + metoda `boolean isPeakHour()` (`true` dla `SAVING_RECOMMENDED` i `SAVING_REQUIRED`).
-- [ ] **2.2** `EnergyPriceSlot.java` — `record EnergyPriceSlot(TimeSlot slot, BigDecimal rcePlnPerMwh, GridLoadStatus gridLoadStatus)` + fabryka `of(...) -> Either<DomainError, EnergyPriceSlot>` (`rcePlnPerMwh` może być ujemne!).
-- [ ] **2.3** `TariffWindow.java` i `DistributionTariff.java`:
+### [x] Krok 2: Model rynku energii, taryf i rekomendacji (`pl.voltflow.domain.model.market`)
+- [x] **2.1** `GridLoadStatus.java` — `enum GridLoadStatus { RECOMMENDED_USE, NORMAL, SAVING_RECOMMENDED, SAVING_REQUIRED }` + metoda `boolean isPeakHour()` (`true` dla `SAVING_RECOMMENDED` i `SAVING_REQUIRED`).
+- [x] **2.2** `EnergyPriceSlot.java` — `record EnergyPriceSlot(TimeSlot slot, BigDecimal rcePlnPerMwh, GridLoadStatus gridLoadStatus)` + fabryka `of(...) -> Either<DomainError, EnergyPriceSlot>` (`rcePlnPerMwh` może być ujemne!).
+- [x] **2.3** `TariffWindow.java` i `DistributionTariff.java`:
   - `record TariffWindow(int startSlot, int endSlot, BigDecimal ratePlnPerKwh)` (`0 <= startSlot <= endSlot <= 95`, `ratePlnPerKwh >= 0`),
   - `sealed interface DistributionTariff permits FlatTariff, ZoneTariff` z metodą `BigDecimal rateFor(TimeSlot slot)`:
     - `FlatTariff(String name, BigDecimal ratePlnPerKwh)` (np. G11),
     - `ZoneTariff(String name, BigDecimal defaultRatePlnPerKwh, List<TariffWindow> windows)` (np. G12/G12w; walidacja braku nakładających się okien, defensywne `List.copyOf`).
-- [ ] **2.4** `VatRate.java` (`rate ∈ [0, 1]`, stała `PL_STANDARD = new VatRate(new BigDecimal("0.23"))`, metoda `BigDecimal applyTo(BigDecimal netAmount)`) oraz `ExchangeRate.java` (`Currency from`, `Currency to`, `BigDecimal rate > 0`, `LocalDate effectiveDate`, metody konwersji PLN <-> EUR).
-- [ ] **2.5** `CalculatedPriceSlot.java` — wynik przeliczenia slotu: `slot`, `gridLoadStatus`, `rcePlnPerKwh`, `distributionPlnPerKwh`, `importPriceNetPlnPerKwh`, `importPriceGrossPlnPerKwh`, `importPriceGrossEurPerKwh`, `exportPricePlnPerKwh`, `exportPriceEurPerKwh` + metoda `boolean isNegativeRce()`.
-- [ ] **2.6** `NegativePriceWindow.java` (`date`, `startSlot`, `endSlot`, `minRcePlnPerKwh`, `avgRcePlnPerKwh`, `slotCount`) oraz `sealed interface NegativePriceRecommendation` z wariantami: `ChargeStorage`, `ChargeEv`, `ShiftAppliance`, `IncreaseConsumption`.
-- [ ] **2.7** Test jednostkowy `backend/src/test/java/pl/voltflow/domain/model/market/MarketModelTest.java` (taryfy `FlatTariff`/`ZoneTariff`, wykrywanie nakładających się okien, `VatRate`, `ExchangeRate`, `GridLoadStatus.isPeakHour()`).
+- [x] **2.4** `VatRate.java` (`rate ∈ [0, 1]`, stała `PL_STANDARD = new VatRate(new BigDecimal("0.23"))`, metoda `BigDecimal applyTo(BigDecimal netAmount)`) oraz `ExchangeRate.java` (`Currency from`, `Currency to`, `BigDecimal rate > 0`, `LocalDate effectiveDate`, metody konwersji PLN <-> EUR).
+- [x] **2.5** `CalculatedPriceSlot.java` — wynik przeliczenia slotu: `slot`, `gridLoadStatus`, `rcePlnPerKwh`, `distributionPlnPerKwh`, `importPriceNetPlnPerKwh`, `importPriceGrossPlnPerKwh`, `importPriceGrossEurPerKwh`, `exportPricePlnPerKwh`, `exportPriceEurPerKwh` + metoda `boolean isNegativeRce()`.
+- [x] **2.6** `NegativePriceWindow.java` (`date`, `startSlot`, `endSlot`, `minRcePlnPerKwh`, `avgRcePlnPerKwh`, `slotCount`) oraz `sealed interface NegativePriceRecommendation` z wariantami: `ChargeStorage`, `ChargeEv`, `ShiftAppliance`, `IncreaseConsumption`.
+- [x] **2.7** Test jednostkowy `backend/src/test/java/pl/voltflow/domain/model/market/MarketModelTest.java` (taryfy `FlatTariff`/`ZoneTariff`, wykrywanie nakładających się okien, `VatRate`, `ExchangeRate`, `GridLoadStatus.isPeakHour()`).
 
 ---
 
