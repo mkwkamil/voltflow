@@ -5,7 +5,8 @@ import java.math.RoundingMode;
 import java.util.Objects;
 
 /**
- * Actionable recommendation generated when negative electricity prices are detected.
+ * Actionable recommendation generated when negative electricity prices are
+ * detected.
  */
 public sealed interface NegativePriceRecommendation {
 
@@ -18,38 +19,36 @@ public sealed interface NegativePriceRecommendation {
     record ChargeStorage(
             NegativePriceWindow window,
             BigDecimal recommendedChargeKwh,
-            String message
-    ) implements NegativePriceRecommendation {
+            String message) implements NegativePriceRecommendation {
 
         public ChargeStorage {
             Objects.requireNonNull(window, "window must not be null");
             Objects.requireNonNull(recommendedChargeKwh, "recommendedChargeKwh must not be null");
+            recommendedChargeKwh = recommendedChargeKwh.setScale(ENERGY_SCALE, RoundingMode.HALF_UP);
             if (recommendedChargeKwh.signum() <= 0) {
                 throw new IllegalArgumentException("recommendedChargeKwh must be positive");
             }
             if (message == null || message.isBlank()) {
                 throw new IllegalArgumentException("message must not be blank");
             }
-            recommendedChargeKwh = recommendedChargeKwh.setScale(ENERGY_SCALE, RoundingMode.HALF_UP);
         }
     }
 
     record ChargeEv(
             NegativePriceWindow window,
             BigDecimal recommendedChargeKwh,
-            String message
-    ) implements NegativePriceRecommendation {
+            String message) implements NegativePriceRecommendation {
 
         public ChargeEv {
             Objects.requireNonNull(window, "window must not be null");
             Objects.requireNonNull(recommendedChargeKwh, "recommendedChargeKwh must not be null");
+            recommendedChargeKwh = recommendedChargeKwh.setScale(ENERGY_SCALE, RoundingMode.HALF_UP);
             if (recommendedChargeKwh.signum() <= 0) {
                 throw new IllegalArgumentException("recommendedChargeKwh must be positive");
             }
             if (message == null || message.isBlank()) {
                 throw new IllegalArgumentException("message must not be blank");
             }
-            recommendedChargeKwh = recommendedChargeKwh.setScale(ENERGY_SCALE, RoundingMode.HALF_UP);
         }
     }
 
@@ -57,8 +56,7 @@ public sealed interface NegativePriceRecommendation {
             NegativePriceWindow window,
             String applianceId,
             String applianceName,
-            String message
-    ) implements NegativePriceRecommendation {
+            String message) implements NegativePriceRecommendation {
 
         public ShiftAppliance {
             Objects.requireNonNull(window, "window must not be null");
@@ -76,8 +74,7 @@ public sealed interface NegativePriceRecommendation {
 
     record IncreaseConsumption(
             NegativePriceWindow window,
-            String message
-    ) implements NegativePriceRecommendation {
+            String message) implements NegativePriceRecommendation {
 
         public IncreaseConsumption {
             Objects.requireNonNull(window, "window must not be null");
