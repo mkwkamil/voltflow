@@ -64,17 +64,17 @@
 
 ---
 
-### [ ] Krok 3: Model fotowoltaiki i profilu domu (`pl.voltflow.domain.model.pv` oraz `pl.voltflow.domain.model.household`)
-- [ ] **3.1** Model PV w `pl.voltflow.domain.model.pv`:
+### [x] Krok 3: Model fotowoltaiki i profilu domu (`pl.voltflow.domain.model.pv` oraz `pl.voltflow.domain.model.household`)
+- [x] **3.1** Model PV w `pl.voltflow.domain.model.pv`:
   - `IrradianceType.java` — `enum IrradianceType { GLOBAL_TILTED, HORIZONTAL }` (zapobiega podwójnemu skalowaniu nachylenia/azymutu przy danych GTI z Open-Meteo),
   - `PvInstallation.java` (`peakPowerKwp > 0`, `efficiency ∈ (0, 1]`, `tiltDegrees ∈ [0, 90]`, `azimuthDegrees ∈ [0, 360]`),
   - `SolarIrradianceSlot.java` (`TimeSlot slot`, `BigDecimal irradianceWm2 >= 0`, `IrradianceType irradianceType`),
   - `PvProductionSlot.java` (`TimeSlot slot`, `BigDecimal powerKw`, `BigDecimal energyKwh`).
-- [ ] **3.2** `EnergyStorage.java` (`capacityKwh > 0`, `maxChargePowerKw > 0`, `maxDischargePowerKw > 0`, `0 <= minSocPercent <= initialSocPercent <= maxSocPercent <= 100`, `roundTripEfficiency ∈ (0, 1]`, metoda pomocnicza `usableHeadroomKwh()` dla ładowania od `initialSocPercent` do `maxSocPercent`).
-- [ ] **3.3** `EvCharger.java` (przerywalne ładowanie: `maxPowerKw > 0`, `targetEnergyKwh > 0`, `0 <= earliestStartSlot <= latestEndSlot <= 95`, walidacja wykonalności: `(latestEndSlot - earliestStartSlot + 1) * maxPowerKw * 0.25 >= targetEnergyKwh`).
-- [ ] **3.4** `Appliance.java` (nieprzerywalny blok pracy: `id`, `name`, `powerKw > 0`, `durationSlots >= 1`, `0 <= earliestStartSlot <= latestEndSlot <= 95`, walidacja `latestEndSlot - earliestStartSlot + 1 >= durationSlots`).
-- [ ] **3.5** `HouseholdProfile.java` (`UUID id`, `String name`, `GeoLocation location`, `BigDecimal baseLoadKw >= 0`, `Option<PvInstallation> pvInstallation`, `Option<EnergyStorage> energyStorage`, `Option<EvCharger> evCharger`, `List<Appliance> appliances`, `DistributionTariff distributionTariff`, `VatRate vatRate`) + metody pomocnicze do porównywania scenariuszy: `withoutEnergyStorage()`, `withEnergyStorage(EnergyStorage)`.
-- [ ] **3.6** Test jednostkowy `backend/src/test/java/pl/voltflow/domain/model/household/HouseholdAndPvModelTest.java` (walidacja niezmienników PV, magazynu, wykonalności okien EV i urządzeń, `withoutEnergyStorage()` / `withEnergyStorage(...)`).
+- [x] **3.2** `EnergyStorage.java` (`capacityKwh > 0`, `maxChargePowerKw > 0`, `maxDischargePowerKw > 0`, `0 <= minSocPercent <= initialSocPercent <= maxSocPercent <= 100`, `roundTripEfficiency ∈ (0, 1]`, metoda pomocnicza `usableHeadroomKwh()` dla ładowania od `initialSocPercent` do `maxSocPercent`).
+- [x] **3.3** `EvCharger.java` (przerywalne ładowanie: `maxPowerKw > 0`, `targetEnergyKwh > 0`, `0 <= earliestStartSlot <= latestEndSlot <= 95`, walidacja wykonalności: `(latestEndSlot - earliestStartSlot + 1) * maxPowerKw * 0.25 >= targetEnergyKwh`).
+- [x] **3.4** `Appliance.java` (nieprzerywalny blok pracy: `id`, `name`, `powerKw > 0`, `durationSlots >= 1`, `0 <= earliestStartSlot <= latestEndSlot <= 95`, walidacja `latestEndSlot - earliestStartSlot + 1 >= durationSlots`).
+- [x] **3.5** `HouseholdProfile.java` (`UUID id`, `String name`, `GeoLocation location`, `BigDecimal baseLoadKw >= 0`, `Option<PvInstallation> pvInstallation`, `Option<EnergyStorage> energyStorage`, `Option<EvCharger> evCharger`, `List<Appliance> appliances`, `DistributionTariff distributionTariff`, `VatRate vatRate`) + metody pomocnicze do porównywania scenariuszy: `withoutEnergyStorage()`, `withEnergyStorage(EnergyStorage)`.
+- [x] **3.6** Test jednostkowy `backend/src/test/java/pl/voltflow/domain/model/household/HouseholdAndPvModelTest.java` (walidacja niezmienników PV, magazynu, wykonalności okien EV i urządzeń, `withoutEnergyStorage()` / `withEnergyStorage(...)`).
 
 ---
 
