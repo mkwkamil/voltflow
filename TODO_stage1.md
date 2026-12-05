@@ -78,13 +78,13 @@
 
 ---
 
-### [ ] Krok 4: Model harmonogramu 24h, eksportu i analityki (`pl.voltflow.domain.model.schedule` oraz `pl.voltflow.domain.model.analytics`)
-- [ ] **4.1** `OptimizationMode.java` (`LOWEST_COST`, `MAX_SELF_CONSUMPTION`, `GRID_RELIEF`), `ExportFormat.java` (`CSV`, `JSON`), `ExportedSchedule.java` (`fileName`, `format`, `byte[] content` z defensywnym klonowaniem tablicy bajtów).
-- [ ] **4.2** `ScheduleSlot.java` (pełny stan pojedynczego kwadransa: `slot`, `pvProductionKwh`, `baseLoadKwh`, `appliancesLoadKwh`, `evChargeKwh`, `batteryChargeKwh`, `batteryDischargeKwh`, `batterySocPercent`, `gridImportKwh`, `gridExportKwh`, `importCostPln`, `exportRevenuePln`, `netCostPln`, `netCostEur`, `gridLoadStatus`, `List<String> activeAppliances`).
-- [ ] **4.3** `ScheduleSummary.java` + statyczny agregator `ScheduleSummary.fromSlots(List<ScheduleSlot> slots)` wyliczający spójnie sumy energii, `peakHoursImportKwh`, `selfConsumptionRatio` (`0` gdy `totalPvProductionKwh == 0`), koszty importu, przychód z eksportu oraz `netCostPln` i `netCostEur`.
-- [ ] **4.4** `DailySchedule.java` (`id`, `householdProfileId`, `date`, `mode`, `List<ScheduleSlot> slots` — twarda walidacja dokładnie 96 slotów o indeksach `0..95` dla tej samej daty, `ScheduleSummary summary`, `List<NegativePriceRecommendation> recommendations`).
-- [ ] **4.5** `ScenarioComparison.java`, `MetricStats.java`, `HistoricalStatistics.java` w `pl.voltflow.domain.model.analytics` (`daysCount >= 1`, `fromDate <= toDate`).
-- [ ] **4.6** Test jednostkowy `backend/src/test/java/pl/voltflow/domain/model/schedule/ScheduleAndAnalyticsModelTest.java` (walidacja 96 slotów w `DailySchedule`, poprawne agregowanie w `ScheduleSummary.fromSlots`, brak dzielenia przez zero przy `pvProduction == 0`).
+### [x] Krok 4: Model harmonogramu 24h, eksportu i analityki (`pl.voltflow.domain.model.schedule` oraz `pl.voltflow.domain.model.analytics`)
+- [x] **4.1** `OptimizationMode.java` (`LOWEST_COST`, `MAX_SELF_CONSUMPTION`, `GRID_RELIEF`), `ExportFormat.java` (`CSV`, `JSON`), `ExportedSchedule.java` (`fileName`, `format`, `byte[] content` z defensywnym klonowaniem tablicy bajtów).
+- [x] **4.2** `ScheduleSlot.java` (pełny stan pojedynczego kwadransa: `slot`, `pvProductionKwh`, `baseLoadKwh`, `appliancesLoadKwh`, `evChargeKwh`, `batteryChargeKwh`, `batteryDischargeKwh`, `batterySocPercent`, `gridImportKwh`, `gridExportKwh`, `importCostPln`, `exportRevenuePln`, `netCostPln`, `netCostEur`, `gridLoadStatus`, `List<String> activeAppliances`).
+- [x] **4.3** `ScheduleSummary.java` + statyczny agregator `ScheduleSummary.fromSlots(List<ScheduleSlot> slots)` wyliczający spójnie sumy energii, `peakHoursImportKwh`, `selfConsumptionRatio` (`0` gdy `totalPvProductionKwh == 0`), koszty importu, przychód z eksportu oraz `netCostPln` i `netCostEur`.
+- [x] **4.4** `DailySchedule.java` (`id`, `householdProfileId`, `date`, `mode`, `List<ScheduleSlot> slots` — twarda walidacja dokładnie 96 slotów o indeksach `0..95` dla tej samej daty, `ScheduleSummary summary`, `List<NegativePriceRecommendation> recommendations`).
+- [x] **4.5** `ScenarioComparison.java`, `MetricStats.java`, `HistoricalStatistics.java` w `pl.voltflow.domain.model.analytics` (`daysCount >= 1`, `fromDate <= toDate`).
+- [x] **4.6** Test jednostkowy `backend/src/test/java/pl/voltflow/domain/model/schedule/ScheduleAndAnalyticsModelTest.java` (walidacja 96 slotów w `DailySchedule`, poprawne agregowanie w `ScheduleSummary.fromSlots`, brak dzielenia przez zero przy `pvProduction == 0`).
 
 ---
 
