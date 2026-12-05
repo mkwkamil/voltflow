@@ -88,21 +88,21 @@
 
 ---
 
-### [ ] Krok 5: Porty wejściowe i wyjściowe (`pl.voltflow.domain.port.in` oraz `pl.voltflow.domain.port.out`)
-- [ ] **5.1** Porty wejściowe (`pl.voltflow.domain.port.in`):
+### [x] Krok 5: Porty wejściowe i wyjściowe (`pl.voltflow.domain.port.in` oraz `pl.voltflow.domain.port.out`)
+- [x] **5.1** Porty wejściowe (`pl.voltflow.domain.port.in`):
   - `OptimizeScheduleUseCase` + `OptimizeScheduleCommand(UUID householdProfileId, LocalDate date, OptimizationMode mode)`
   - `CompareScenariosUseCase` + `ScenarioVariant(String label, HouseholdProfile profile, OptimizationMode mode)` + `CompareScenariosCommand(LocalDate date, ScenarioVariant baseline, ScenarioVariant alternative)`
   - `GetHistoricalStatsUseCase` (`Either<DomainError, HistoricalStatistics> getStatistics(UUID householdProfileId, LocalDate from, LocalDate to)`)
   - `ExportScheduleUseCase` (`Either<DomainError, ExportedSchedule> export(UUID scheduleId, ExportFormat format)`)
   - `ManageHouseholdProfileUseCase` (`save`, `findById`, `findAll`)
-- [ ] **5.2** Porty wyjściowe (`pl.voltflow.domain.port.out`):
+- [x] **5.2** Porty wyjściowe (`pl.voltflow.domain.port.out`):
   - `EnergyMarketPort` (`fetchDailyPrices(LocalDate)`)
   - `SolarForecastPort` (`fetchDailyIrradiance(GeoLocation, PvInstallation, LocalDate)`)
   - `ExchangeRatePort` (`fetchEurToPlnRate(LocalDate)`)
   - `ScheduleRepositoryPort` (`save`, `findById`, `findByProfileAndDateRange`)
   - `HouseholdProfileRepositoryPort` (`save`, `findById`, `findAll`)
   - `ScheduleExportPort` (`export(DailySchedule, ExportFormat)`)
-- [ ] **5.3** Weryfikacja kompilacji wszystkich portów (`cd backend && ./mvnw test-compile`).
+- [x] **5.3** Weryfikacja kompilacji wszystkich portów (`cd backend && ./mvnw test-compile`).
 
 ---
 
