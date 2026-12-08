@@ -117,13 +117,13 @@
 
 ---
 
-### [ ] Krok 7: Serwis `PvProductionCalculator` + testy (`pl.voltflow.domain.service`)
-- [ ] **7.1** Implementacja `PvProductionCalculator.java`:
+### [x] Krok 7: Serwis `PvProductionCalculator` + testy (`pl.voltflow.domain.service`)
+- [x] **7.1** Implementacja `PvProductionCalculator.java`:
   - walidacja 96 slotów `SolarIrradianceSlot`,
   - dla `IrradianceType.GLOBAL_TILTED`: współczynnik orientacji `1.0`,
   - dla `IrradianceType.HORIZONTAL`: deterministyczny współczynnik orientacji z `tiltDegrees` (optymalnie ~`35°`) i `azimuthDegrees` (optymalnie `180°` południe),
   - `powerKw = min(peakPowerKwp, peakPowerKwp * (irradianceWm2 / 1000) * efficiency * k_orient)`, `energyKwh = powerKw * 0.25` (skala 4, `RoundingMode.HALF_UP`).
-- [ ] **7.2** Testy `PvProductionCalculatorTest.java`: pełne słońce STC `1000 W/m²`, noc `0 W/m²`, porównanie dachu południowego vs północnego/wschodniego dla `HORIZONTAL`, brak podwójnego skalowania dla `GLOBAL_TILTED`, ucięcie mocy powyżej `peakPowerKwp` (np. `1300 W/m²`), niekompletne dane -> `Either.left(SolarForecastError)`.
+- [x] **7.2** Testy `PvProductionCalculatorTest.java`: pełne słońce STC `1000 W/m²`, noc `0 W/m²`, porównanie dachu południowego vs północnego/wschodniego dla `HORIZONTAL`, brak podwójnego skalowania dla `GLOBAL_TILTED`, ucięcie mocy powyżej `peakPowerKwp` (np. `1300 W/m²`), niekompletne dane -> `Either.left(SolarForecastError)`.
 
 ---
 
