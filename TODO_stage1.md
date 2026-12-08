@@ -147,10 +147,10 @@
 
 ---
 
-### [ ] Krok 10: Serwis `HistoricalStatisticsCalculator`, test czystości architektury i finalizacja (`pl.voltflow.domain.service`)
-- [ ] **10.1** Implementacja `HistoricalStatisticsCalculator.java`:
+### [x] Krok 10: Serwis `HistoricalStatisticsCalculator`, test czystości architektury i finalizacja (`pl.voltflow.domain.service`)
+- [x] **10.1** Implementacja `HistoricalStatisticsCalculator.java`:
   - pusta lista -> `Either.left(StatisticsError)`,
   - wyliczenie `MetricStats(average, median, min, max)` dla 5 metryk (`netCostPln`, `netCostEur`, `selfConsumptionRatio`, `pvProductionKwh`, `gridImportKwh`) oraz `daysCount`, `fromDate`, `toDate`.
-- [ ] **10.2** Testy `HistoricalStatisticsCalculatorTest.java`: nieparzysta liczba dni (np. 5), parzysta liczba dni (np. 4 — średnia dwóch środkowych), 1 dzień, ujemne koszty netto z net-billingu, pusta lista -> `Either.left(StatisticsError)`.
-- [ ] **10.3** Test czystości warstwy `backend/src/test/java/pl/voltflow/domain/DomainArchitectureTest.java` skanujący wszystkie pliki `.java` w `src/main/java/pl/voltflow/domain` i weryfikujący brak jakichkolwiek importów z `org.springframework.`, `jakarta.persistence.`, `com.fasterxml.jackson.`, `jakarta.validation.`.
-- [ ] **10.4** Usunięcie zbędnych plików `.gitkeep` w zapełnionych katalogach `backend/src/main/java/pl/voltflow/domain/**` oraz uruchomienie pełnego zestawu testów domenowych (`cd backend && ./mvnw test -Dtest="pl.voltflow.domain.**"`).
+- [x] **10.2** Testy `HistoricalStatisticsCalculatorTest.java`: nieparzysta liczba dni (np. 5), parzysta liczba dni (np. 4 — średnia dwóch środkowych), 1 dzień, ujemne koszty netto z net-billingu, pusta lista -> `Either.left(StatisticsError)`.
+- [x] **10.3** Test czystości warstwy `backend/src/test/java/pl/voltflow/domain/DomainArchitectureTest.java` skanujący wszystkie pliki `.java` w `src/main/java/pl/voltflow/domain` i weryfikujący brak jakichkolwiek importów z `org.springframework.`, `jakarta.persistence.`, `com.fasterxml.jackson.`, `jakarta.validation.`.
+- [x] **10.4** Usunięcie zbędnych plików `.gitkeep` w zapełnionych katalogach `backend/src/main/java/pl/voltflow/domain/**` oraz uruchomienie pełnego zestawu testów domenowych (`cd backend && ./mvnw test -Dtest="pl.voltflow.domain.**"`).
