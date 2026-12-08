@@ -12,9 +12,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.function.Function;
 
 /**
  * Computes average, median, min and max over historical daily schedules (FR-09) for:
@@ -31,28 +29,43 @@ public final class HistoricalStatisticsCalculator {
     private static final int ENERGY_SCALE = ScheduleSummary.SCALE;
     private static final BigDecimal TWO = new BigDecimal("2");
 
+    @FunctionalInterface
+    private interface SummaryMetric {
+        BigDecimal extract(ScheduleSummary summary);
+    }
+
     public Either<DomainError, HistoricalStatistics> calculate(List<DailySchedule> schedules) {
         if (schedules == null || schedules.isEmpty()) {
             return Either.left(new DomainError.StatisticsError("Cannot compute statistics for an empty list of days"));
         }
+        List<ScheduleSummary> summaries = new ArrayList<>(schedules.size());
+        LocalDate from = null;
+        LocalDate to = null;
         for (DailySchedule schedule : schedules) {
             if (schedule == null) {
                 return Either.left(new DomainError.StatisticsError("Schedule entry must not be null"));
             }
+            summaries.add(schedule.summary());
+            LocalDate date = schedule.date();
+            if (from == null || date.isBefore(from)) {
+                from = date;
+            }
+            if (to == null || date.isAfter(to)) {
+                to = date;
+            }
         }
-        List<ScheduleSummary> summaries = schedules.stream().map(DailySchedule::summary).toList();
-        LocalDate from = schedules.stream().map(DailySchedule::date).min(Comparator.naturalOrder()).orElseThrow();
-        LocalDate to = schedules.stream().map(DailySchedule::date).max(Comparator.naturalOrder()).orElseThrow();
+        LocalDate fromDate = from;
+        LocalDate toDate = to;
 
         return stats(summaries, s -> s.netCostPln().amount(), MONEY_SCALE).flatMap(netCostPln ->
                 stats(summaries, s -> s.netCostEur().amount(), MONEY_SCALE).flatMap(netCostEur ->
-                        stats(summaries, ScheduleSummary::selfConsumptionRatio, ENERGY_SCALE).flatMap(selfConsumption ->
-                                stats(summaries, ScheduleSummary::totalPvProductionKwh, ENERGY_SCALE).flatMap(pv ->
-                                        stats(summaries, ScheduleSummary::totalGridImportKwh, ENERGY_SCALE).flatMap(gridImport ->
+                        stats(summaries, s -> s.selfConsumptionRatio(), ENERGY_SCALE).flatMap(selfConsumption ->
+                                stats(summaries, s -> s.totalPvProductionKwh(), ENERGY_SCALE).flatMap(pv ->
+                                        stats(summaries, s -> s.totalGridImportKwh(), ENERGY_SCALE).flatMap(gridImport ->
                                                 HistoricalStatistics.of(
                                                         schedules.size(),
-                                                        from,
-                                                        to,
+                                                        fromDate,
+                                                        toDate,
                                                         netCostPln,
                                                         netCostEur,
                                                         selfConsumption,
@@ -62,17 +75,19 @@ public final class HistoricalStatisticsCalculator {
 
     private static Either<DomainError, MetricStats> stats(
             List<ScheduleSummary> summaries,
-            Function<ScheduleSummary, BigDecimal> metric,
+            SummaryMetric metric,
             int scale
     ) {
         List<BigDecimal> sorted = new ArrayList<>(summaries.size());
+        BigDecimal sum = BigDecimal.ZERO;
         for (ScheduleSummary summary : summaries) {
-            sorted.add(metric.apply(summary));
+            BigDecimal value = metric.extract(summary);
+            sorted.add(value);
+            sum = sum.add(value);
         }
-        sorted.sort(Comparator.naturalOrder());
+        sorted.sort((a, b) -> a.compareTo(b));
 
         int n = sorted.size();
-        BigDecimal sum = sorted.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal average = sum.divide(BigDecimal.valueOf(n), scale, RoundingMode.HALF_UP);
         BigDecimal median = n % 2 == 1
                 ? sorted.get(n / 2).setScale(scale, RoundingMode.HALF_UP)

@@ -156,6 +156,20 @@ class NegativePriceAdvisorTest {
     }
 
     @Test
+    void tinyEvPowerRoundingToZeroInShortWindowSkipsChargeEvWithoutThrowing() {
+        List<CalculatedPriceSlot> prices = prices(i -> i == 50 ? "-0.1000" : "0.5000");
+        // 0.0001 kW over 96 slots can deliver 0.0024 kWh >= 0.0001 kWh (valid),
+        // but in 1 slot 0.0001 * 0.25 = 0.000025 -> rounds to 0.0000 kWh.
+        EvCharger tinyEv = new EvCharger(new BigDecimal("0.0001"), new BigDecimal("0.0001"), 0, 95);
+
+        List<NegativePriceRecommendation> recommendations =
+                advisor.recommend(prices, profile(Option.none(), Option.some(tinyEv), List.of())).get();
+
+        assertThat(recommendations).hasSize(1);
+        assertThat(recommendations.getFirst()).isInstanceOf(IncreaseConsumption.class);
+    }
+
+    @Test
     void bareProfileWithoutPvStorageOrEvGetsIncreaseConsumptionPerWindow() {
         List<CalculatedPriceSlot> prices = prices(i -> (i >= 4 && i <= 7) || (i >= 50 && i <= 53) ? "-0.3000" : "0.2000");
 
