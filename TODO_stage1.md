@@ -106,51 +106,51 @@
 
 ---
 
-### [ ] Krok 6: Serwis `EnergyPriceCalculator` + testy (`pl.voltflow.domain.service`)
-- [ ] **6.1** Implementacja `EnergyPriceCalculator.java`:
+### [x] Krok 6: Serwis `EnergyPriceCalculator` + testy (`pl.voltflow.domain.service`)
+- [x] **6.1** Implementacja `EnergyPriceCalculator.java`:
   - walidacja kompletności 96 slotów `0..95` dla jednej daty oraz kursu `EUR -> PLN`,
   - przeliczenie `rcePlnPerKwh = rcePlnPerMwh / 1000` (skala 4, `RoundingMode.HALF_UP`),
   - `importNet = rcePlnPerKwh + tariff.rateFor(slot)`, `importGross = vatRate.applyTo(importNet)`,
   - `exportPln = max(0, rcePlnPerKwh)` (net-billing z zerowaniem przy cenach ujemnych),
   - konwersja `importPriceGrossEurPerKwh` i `exportPriceEurPerKwh` wg `ExchangeRate`.
-- [ ] **6.2** Testy `EnergyPriceCalculatorTest.java`: taryfa płaska G11, strefowa G12, ceny dodatnie/zerowe/ujemne (weryfikacja `export == 0` dla `RCE < 0` oraz silnie ujemnego RCE), przeliczenie EUR, niekompletna lista slotów (`!= 96`) lub duplikat indeksu -> `Either.left(PricingError)`.
+- [x] **6.2** Testy `EnergyPriceCalculatorTest.java`: taryfa płaska G11, strefowa G12, ceny dodatnie/zerowe/ujemne (weryfikacja `export == 0` dla `RCE < 0` oraz silnie ujemnego RCE), przeliczenie EUR, niekompletna lista slotów (`!= 96`) lub duplikat indeksu -> `Either.left(PricingError)`.
 
 ---
 
-### [ ] Krok 7: Serwis `PvProductionCalculator` + testy (`pl.voltflow.domain.service`)
-- [ ] **7.1** Implementacja `PvProductionCalculator.java`:
+### [x] Krok 7: Serwis `PvProductionCalculator` + testy (`pl.voltflow.domain.service`)
+- [x] **7.1** Implementacja `PvProductionCalculator.java`:
   - walidacja 96 slotów `SolarIrradianceSlot`,
   - dla `IrradianceType.GLOBAL_TILTED`: współczynnik orientacji `1.0`,
   - dla `IrradianceType.HORIZONTAL`: deterministyczny współczynnik orientacji z `tiltDegrees` (optymalnie ~`35°`) i `azimuthDegrees` (optymalnie `180°` południe),
   - `powerKw = min(peakPowerKwp, peakPowerKwp * (irradianceWm2 / 1000) * efficiency * k_orient)`, `energyKwh = powerKw * 0.25` (skala 4, `RoundingMode.HALF_UP`).
-- [ ] **7.2** Testy `PvProductionCalculatorTest.java`: pełne słońce STC `1000 W/m²`, noc `0 W/m²`, porównanie dachu południowego vs północnego/wschodniego dla `HORIZONTAL`, brak podwójnego skalowania dla `GLOBAL_TILTED`, ucięcie mocy powyżej `peakPowerKwp` (np. `1300 W/m²`), niekompletne dane -> `Either.left(SolarForecastError)`.
+- [x] **7.2** Testy `PvProductionCalculatorTest.java`: pełne słońce STC `1000 W/m²`, noc `0 W/m²`, porównanie dachu południowego vs północnego/wschodniego dla `HORIZONTAL`, brak podwójnego skalowania dla `GLOBAL_TILTED`, ucięcie mocy powyżej `peakPowerKwp` (np. `1300 W/m²`), niekompletne dane -> `Either.left(SolarForecastError)`.
 
 ---
 
-### [ ] Krok 8: Serwis `NegativePriceAdvisor` + testy (`pl.voltflow.domain.service`)
-- [ ] **8.1** Implementacja `NegativePriceAdvisor.java`:
+### [x] Krok 8: Serwis `NegativePriceAdvisor` + testy (`pl.voltflow.domain.service`)
+- [x] **8.1** Implementacja `NegativePriceAdvisor.java`:
   - wyszukiwanie slotów z `rcePlnPerKwh < 0` i łączenie sąsiednich indeksów w `List<NegativePriceWindow>`,
   - generowanie `List<NegativePriceRecommendation>` na bazie `HouseholdProfile`:
     - `ChargeStorage` (gdy jest magazyn z dostępnym miejscem `usableHeadroomKwh`),
     - `ChargeEv` (gdy okno ładowarki EV przecina okno cen ujemnych),
     - `ShiftAppliance` (dla urządzeń, których okno pracy nakłada się na okno cen ujemnych),
     - `IncreaseConsumption` (fallback, gdy brak powyższych).
-- [ ] **8.2** Testy `NegativePriceAdvisorTest.java`: brak cen ujemnych (pusta lista), jedno ciągłe okno, dwa rozłączne okna w ciągu dnia, profil z magazynem + EV + pralką, goły profil bez PV/magazynu/EV (fallback `IncreaseConsumption`).
+- [x] **8.2** Testy `NegativePriceAdvisorTest.java`: brak cen ujemnych (pusta lista), jedno ciągłe okno, dwa rozłączne okna w ciągu dnia, profil z magazynem + EV + pralką, goły profil bez PV/magazynu/EV (fallback `IncreaseConsumption`).
 
 ---
 
-### [ ] Krok 9: Serwis `ScenarioComparator` + testy (`pl.voltflow.domain.service`)
-- [ ] **9.1** Implementacja `ScenarioComparator.java`:
+### [x] Krok 9: Serwis `ScenarioComparator` + testy (`pl.voltflow.domain.service`)
+- [x] **9.1** Implementacja `ScenarioComparator.java`:
   - walidacja zgodności dat obu harmonogramów (`baseline.date().equals(alternative.date())`, inaczej `Either.left(ScheduleError)`),
   - wyliczenie `savingsPln`, `savingsEur`, `savingsPercent` (`0.00` gdy `baseline.netCostPln <= 0`), `selfConsumptionDelta`, `gridImportDeltaKwh`, `peakHoursImportDeltaKwh`.
-- [ ] **9.2** Testy `ScenarioComparatorTest.java`: scenariusz z magazynem tańszy od bazowego, scenariusz alternatywny droższy (ujemne `savingsPln` i `savingsPercent`), koszt bazowy równy `0.00 PLN` i ujemny (brak `ArithmeticException`), niezgodne daty -> `Either.left(ScheduleError)`.
+- [x] **9.2** Testy `ScenarioComparatorTest.java`: scenariusz z magazynem tańszy od bazowego, scenariusz alternatywny droższy (ujemne `savingsPln` i `savingsPercent`), koszt bazowy równy `0.00 PLN` i ujemny (brak `ArithmeticException`), niezgodne daty -> `Either.left(ScheduleError)`.
 
 ---
 
-### [ ] Krok 10: Serwis `HistoricalStatisticsCalculator`, test czystości architektury i finalizacja (`pl.voltflow.domain.service`)
-- [ ] **10.1** Implementacja `HistoricalStatisticsCalculator.java`:
+### [x] Krok 10: Serwis `HistoricalStatisticsCalculator`, test czystości architektury i finalizacja (`pl.voltflow.domain.service`)
+- [x] **10.1** Implementacja `HistoricalStatisticsCalculator.java`:
   - pusta lista -> `Either.left(StatisticsError)`,
   - wyliczenie `MetricStats(average, median, min, max)` dla 5 metryk (`netCostPln`, `netCostEur`, `selfConsumptionRatio`, `pvProductionKwh`, `gridImportKwh`) oraz `daysCount`, `fromDate`, `toDate`.
-- [ ] **10.2** Testy `HistoricalStatisticsCalculatorTest.java`: nieparzysta liczba dni (np. 5), parzysta liczba dni (np. 4 — średnia dwóch środkowych), 1 dzień, ujemne koszty netto z net-billingu, pusta lista -> `Either.left(StatisticsError)`.
-- [ ] **10.3** Test czystości warstwy `backend/src/test/java/pl/voltflow/domain/DomainArchitectureTest.java` skanujący wszystkie pliki `.java` w `src/main/java/pl/voltflow/domain` i weryfikujący brak jakichkolwiek importów z `org.springframework.`, `jakarta.persistence.`, `com.fasterxml.jackson.`, `jakarta.validation.`.
-- [ ] **10.4** Usunięcie zbędnych plików `.gitkeep` w zapełnionych katalogach `backend/src/main/java/pl/voltflow/domain/**` oraz uruchomienie pełnego zestawu testów domenowych (`cd backend && ./mvnw test -Dtest="pl.voltflow.domain.**"`).
+- [x] **10.2** Testy `HistoricalStatisticsCalculatorTest.java`: nieparzysta liczba dni (np. 5), parzysta liczba dni (np. 4 — średnia dwóch środkowych), 1 dzień, ujemne koszty netto z net-billingu, pusta lista -> `Either.left(StatisticsError)`.
+- [x] **10.3** Test czystości warstwy `backend/src/test/java/pl/voltflow/domain/DomainArchitectureTest.java` skanujący wszystkie pliki `.java` w `src/main/java/pl/voltflow/domain` i weryfikujący brak jakichkolwiek importów z `org.springframework.`, `jakarta.persistence.`, `com.fasterxml.jackson.`, `jakarta.validation.`.
+- [x] **10.4** Usunięcie zbędnych plików `.gitkeep` w zapełnionych katalogach `backend/src/main/java/pl/voltflow/domain/**` oraz uruchomienie pełnego zestawu testów domenowych (`cd backend && ./mvnw test -Dtest="pl.voltflow.domain.**"`).
