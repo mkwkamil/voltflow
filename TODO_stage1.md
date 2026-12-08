@@ -139,11 +139,11 @@
 
 ---
 
-### [ ] Krok 9: Serwis `ScenarioComparator` + testy (`pl.voltflow.domain.service`)
-- [ ] **9.1** Implementacja `ScenarioComparator.java`:
+### [x] Krok 9: Serwis `ScenarioComparator` + testy (`pl.voltflow.domain.service`)
+- [x] **9.1** Implementacja `ScenarioComparator.java`:
   - walidacja zgodności dat obu harmonogramów (`baseline.date().equals(alternative.date())`, inaczej `Either.left(ScheduleError)`),
   - wyliczenie `savingsPln`, `savingsEur`, `savingsPercent` (`0.00` gdy `baseline.netCostPln <= 0`), `selfConsumptionDelta`, `gridImportDeltaKwh`, `peakHoursImportDeltaKwh`.
-- [ ] **9.2** Testy `ScenarioComparatorTest.java`: scenariusz z magazynem tańszy od bazowego, scenariusz alternatywny droższy (ujemne `savingsPln` i `savingsPercent`), koszt bazowy równy `0.00 PLN` i ujemny (brak `ArithmeticException`), niezgodne daty -> `Either.left(ScheduleError)`.
+- [x] **9.2** Testy `ScenarioComparatorTest.java`: scenariusz z magazynem tańszy od bazowego, scenariusz alternatywny droższy (ujemne `savingsPln` i `savingsPercent`), koszt bazowy równy `0.00 PLN` i ujemny (brak `ArithmeticException`), niezgodne daty -> `Either.left(ScheduleError)`.
 
 ---
 
