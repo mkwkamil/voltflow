@@ -106,14 +106,14 @@
 
 ---
 
-### [ ] Krok 6: Serwis `EnergyPriceCalculator` + testy (`pl.voltflow.domain.service`)
-- [ ] **6.1** Implementacja `EnergyPriceCalculator.java`:
+### [x] Krok 6: Serwis `EnergyPriceCalculator` + testy (`pl.voltflow.domain.service`)
+- [x] **6.1** Implementacja `EnergyPriceCalculator.java`:
   - walidacja kompletności 96 slotów `0..95` dla jednej daty oraz kursu `EUR -> PLN`,
   - przeliczenie `rcePlnPerKwh = rcePlnPerMwh / 1000` (skala 4, `RoundingMode.HALF_UP`),
   - `importNet = rcePlnPerKwh + tariff.rateFor(slot)`, `importGross = vatRate.applyTo(importNet)`,
   - `exportPln = max(0, rcePlnPerKwh)` (net-billing z zerowaniem przy cenach ujemnych),
   - konwersja `importPriceGrossEurPerKwh` i `exportPriceEurPerKwh` wg `ExchangeRate`.
-- [ ] **6.2** Testy `EnergyPriceCalculatorTest.java`: taryfa płaska G11, strefowa G12, ceny dodatnie/zerowe/ujemne (weryfikacja `export == 0` dla `RCE < 0` oraz silnie ujemnego RCE), przeliczenie EUR, niekompletna lista slotów (`!= 96`) lub duplikat indeksu -> `Either.left(PricingError)`.
+- [x] **6.2** Testy `EnergyPriceCalculatorTest.java`: taryfa płaska G11, strefowa G12, ceny dodatnie/zerowe/ujemne (weryfikacja `export == 0` dla `RCE < 0` oraz silnie ujemnego RCE), przeliczenie EUR, niekompletna lista slotów (`!= 96`) lub duplikat indeksu -> `Either.left(PricingError)`.
 
 ---
 
