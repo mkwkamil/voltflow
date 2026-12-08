@@ -1,0 +1,562 @@
+================================================================================
+VoltFlow — Szczegółowa Specyfikacja Projektu i Plan Realizacji (REQUIREMENTS.txt)
+================================================================================
+
+Cel tego dokumentu:
+Jedno, kompletne źródło prawdy (Single Source of Truth) dla zespołu 2-osobowego
+oraz asystentów/agentów AI pracujących nad projektem VoltFlow. Zawiera kontekst
+biznesowy, ścisłe zasady architektury, specyfikację funkcjonalną ze wzorami
+obliczeniowymi, kontrakty warstwy domenowej, plan integracji z API zewnętrznymi,
+schemat bazy danych, kontrakt REST API, zakres frontendu oraz szczegółowy podział
+pracy na fazy i branche.
+
+
+--------------------------------------------------------------------------------
+1. WIZJA I KONTEKST BIZNESOWY
+--------------------------------------------------------------------------------
+VoltFlow to aplikacja webowa do 24-godzinnej optymalizacji domowego zużycia
+energii elektrycznej, produkcji z fotowoltaiki (PV), pracy magazynu energii oraz
+ładowania samochodu elektrycznego (EV).
+
+System pobiera dane rynkowe, pogodowe i walutowe z 3 zewnętrznych API (PSE,
+Open-Meteo, NBP), przelicza realne koszty energii z uwzględnieniem taryfy
+dystrybucyjnej, VAT oraz polskiego modelu net-billingu, a następnie generuje
+optymalny harmonogram w granulacji 15-minutowej (96 slotów na dobę) w jednym
+z 3 trybów optymalizacji. Dodatkowo wykrywa ujemne ceny energii z rekomendacjami
+dla użytkownika, porównuje scenariusze (np. z magazynem vs bez magazynu),
+zapisuje historię do PostgreSQL, liczy statystyki historyczne oraz eksportuje
+harmonogramy do CSV/JSON.
+
+
+--------------------------------------------------------------------------------
+2. STACK TECHNOLOGICZNY I ŚRODOWISKO
+--------------------------------------------------------------------------------
+Backend (backend/):
+- Język i framework: Java 21, Spring Boot 4.2.0, Maven (./mvnw)
+- Baza danych i migracje: PostgreSQL 16 (postgres:16-alpine w docker-compose.yml),
+  Flyway (flyway-database-postgresql), Hibernate z spring.jpa.hibernate.ddl-auto: validate
+- Programowanie funkcyjne i obsługa błędów: Vavr 0.10.5 (Either, Try, Option)
+- Odporność integracji zewnętrznych: Resilience4j 2.2.0 (CircuitBreaker, Retry)
+- Testy: JUnit 5, AssertJ, WireMock 3.9.2 (wiremock-standalone), Spring Boot test starters
+
+Frontend (frontend/):
+- Framework i bundler: React 19.3.1, TypeScript ~7.0.2, Vite ^8.4.0
+- Wykresy i ikony: Recharts ^3.11.3, Lucide Icons (lucide-react ^1.87.0)
+- Linter: oxlint (npm run lint)
+
+CI/CD (.github/workflows/ci.yml):
+- Job backend: uruchamia usługę postgres:16-alpine (baza: voltflow, user: voltflow,
+  hasło: voltflow_dev_password) i wykonuje ./mvnw test.
+- Job frontend: wykonuje npm install && npm run build (Node.js 22).
+
+Lokalne uruchomienie:
+  1. PostgreSQL (port 5432):
+     docker compose up -d
+  2. Backend (port 8080):
+     cd backend && ./mvnw spring-boot:run
+  3. Frontend (port 5173):
+     cd frontend && npm install && npm run dev
+
+Drobne porządki techniczne (zaplanowane po zmergowaniu feature/domain-core):
+- W backend/src/main/resources/ istnieją obecnie oba pliki: application.yml (właściwy)
+  oraz application.yaml (pozostałość ze Spring Initializr z spring.application.name: backend)
+  -> usunąć application.yaml w osobnym commicie chore:.
+- Zaktualizować ARCHITECTURE.md w sekcji 4 (zaktualizować opis PSE z godzinowego na
+  15-minutowy RCE + Kompas Energetyczny oraz NBP na format XML).
+
+
+--------------------------------------------------------------------------------
+3. ŚCISŁE ZASADY ARCHITEKTONICZNE (ARCHITEKTURA HEKSAGONALNA)
+--------------------------------------------------------------------------------
+Kod backendu w pl.voltflow jest ściśle podzielony na 3 warstwy o jednostronnym
+kierunku zależności (infrastructure -> application -> domain):
+
+pl.voltflow
+├── domain/                          # CZYSTA JAVA 21 (+ Vavr)
+│   ├── model/
+│   │   ├── common/                  # Money, Currency, TimeSlot, GeoLocation, DomainError
+│   │   ├── market/                  # EnergyPriceSlot, GridLoadStatus, DistributionTariff,
+│   │   │                            # TariffWindow, VatRate, ExchangeRate, CalculatedPriceSlot,
+│   │   │                            # NegativePriceWindow, NegativePriceRecommendation
+│   │   ├── pv/                      # PvInstallation, SolarIrradianceSlot, PvProductionSlot
+│   │   ├── household/               # HouseholdProfile, EnergyStorage, EvCharger, Appliance
+│   │   ├── schedule/                # OptimizationMode, ScheduleSlot, ScheduleSummary,
+│   │   │                            # DailySchedule, ExportFormat, ExportedSchedule
+│   │   └── analytics/               # ScenarioComparison, MetricStats, HistoricalStatistics
+│   ├── port/
+│   │   ├── in/                      # Interfejsy Use Case'ów (porty wejściowe)
+│   │   └── out/                     # Interfejsy repozytoriów, API zewnętrznych, eksportu
+│   └── service/                     # Czyste serwisy domenowe (bezstanowa logika biznesowa)
+├── application/                     # CZYSTA JAVA 21 (+ Vavr)
+│   └── usecase/                     # Implementacje port/in, orkiestracja, silnik optymalizacji
+└── infrastructure/                  # CAŁY SPRING BOOT, JPA, JACKSON, RESILIENCE4J
+    ├── adapter/
+    │   ├── in/web/                  # Kontrolery REST, DTO request/response, ProblemDetail
+    │   └── out/
+    │       ├── external/            # Klienci PSE, Open-Meteo, NBP + Resilience4j + mappery
+    │       ├── persistence/         # Encje JPA, Spring Data repositories, adaptery portów DB
+    │       └── export/              # Adapter eksportu CSV i JSON (Jackson)
+    └── config/                      # Klasy @Configuration spinające beany domain/application/infra
+
+Zasady bezwzględne:
+1. Zakaz frameworków w domain:
+   Absolutny zakaz importów z org.springframework.*, jakarta.persistence.*,
+   com.fasterxml.jackson.*, jakarta.validation.* w całym pakiecie pl.voltflow.domain.
+2. Zakaz adnotacji Springa w application:
+   Zero @Service, @Component, @Transactional w pl.voltflow.application — wiring
+   obiektów odbywa się wyłącznie w pl.voltflow.infrastructure.config.
+3. Niemutowalność i typy algebraiczne (Java 21):
+   - Preferujemy record dla Value Objects, encji domenowych, komend i wyników.
+   - Kolekcje w rekordach kopiujemy defensywnie przez List.copyOf(...) / Map.copyOf(...).
+   - Dla zamkniętych hierarchii (błędy domenowe, taryfy dystrybucyjne, rekomendacje cen
+     ujemnych) używamy sealed interface.
+   - Podwójna ochrona niezmienników: publiczne fabryki of(...) -> Either<DomainError, T>
+     walidują dane bez rzucania wyjątków, a konstruktory kompaktowe rekordów kopiują
+     kolekcje i pilnują twardych niezmienników (w tym wsparcie wartości dodatnich,
+     zerowych i ujemnych w Money).
+4. Obsługa błędów przez Vavr:
+   - Błędy domenowe i walidacyjne zwracamy jawnie jako Either<DomainError, T>
+     (nie rzucamy wyjątków do sterowania przepływem biznesowym).
+   - Opcjonalne elementy profilu domu (brak PV, brak magazynu, brak EV) modelujemy
+     za pomocą Vavr Option<T> (zero null w API domenowym).
+   - Wywołania zewnętrzne mogą używać Try wewnątrz adapterów i mapować porażki na
+     Either.left(new DomainError.ExternalDataError(...)).
+5. Precyzja obliczeń (BigDecimal):
+   - Zakaz double/float dla pieniędzy i kwot rozliczeniowych.
+   - Używamy RoundingMode.HALF_UP:
+     * ceny jednostkowe (PLN/kWh, EUR/kWh): skala 4 miejsca po przecinku,
+     * kwoty końcowe (Money: PLN, EUR): skala 2 miejsca po przecinku,
+     * energia (kWh), moc (kW), wskaźniki (np. selfConsumptionRatio): skala 4 miejsca,
+     * kursy walut (ExchangeRate): zachowujemy pełną precyzję wejściową (zwykle 4 miejsca,
+       np. 4.3125), zaokrąglamy dopiero wynik konwersji.
+
+
+--------------------------------------------------------------------------------
+4. WYMAGANIA FUNKCJONALNE I REGUŁY BIZNESOWE (FR-01 – FR-10)
+--------------------------------------------------------------------------------
+
+[FR-01] Ceny energii 15-minutowe (PSE RCE) i model czasu
+- Granulacja czasu: doba jest zawsze podzielona na dokładnie 96 stałych slotów
+  15-minutowych o indeksach 0..95:
+  * slot 0  = 00:00-00:15
+  * ...
+  * slot 95 = 23:45-24:00
+  * czas trwania jednego slotu: 0.25 h.
+- Decyzja projektowa (DST): nie obsługujemy dób 92- i 100-slotowych; model zawsze
+  zakłada stałe 96 slotów na dzień (LocalDate + index w przedziale [0, 95]).
+- Przeliczenie ceny PSE:
+  PSE publikuje ceny RCE w PLN/MWh (mogą być dodatnie, zerowe lub ujemne).
+  Wzór:
+    rcePlnPerKwh = rcePlnPerMwh / 1000
+
+[FR-02] Godziny szczytu z Kompasu Energetycznego PSE
+- Każdy 15-minutowy slot niesie status obciążenia sieci (GridLoadStatus):
+  1. RECOMMENDED_USE     — zalecane użytkowanie (nadwyżka OZE / niskie obciążenie sieci)
+  2. NORMAL              — normalne użytkowanie
+  3. SAVING_RECOMMENDED  — zalecane oszczędzanie (godziny szczytu)
+  4. SAVING_REQUIRED     — wymagane ograniczenie (krytyczny szczyt)
+- Sloty o statusie SAVING_RECOMMENDED oraz SAVING_REQUIRED traktujemy jako godziny
+  szczytu (uwzględniane w trybie GRID_RELIEF oraz metryce peakHoursImportKwh).
+
+[FR-03] Prognoza produkcji PV (Open-Meteo + parametry dachu)
+- Dane wejściowe dla każdego z 96 slotów: nasłonecznienie irradianceWm2 (>= 0, w W/m^2)
+  oraz typ irradiancji IrradianceType { GLOBAL_TILTED, HORIZONTAL }.
+- Parametry instalacji PvInstallation:
+  * peakPowerKwp (> 0, np. 6.5 kWp)
+  * efficiency ((0, 1], np. 0.85 — sprawność systemu / PR: falownik, kable, straty)
+  * tiltDegrees (0..90 stopni — kąt nachylenia połaci)
+  * azimuthDegrees (0..360 stopni, gdzie 180 = południe, 90 = wschód, 270 = zachód)
+- Obliczenie produkcji dla slotu (irradiancja referencyjna STC = 1000 W/m^2):
+  Dla GLOBAL_TILTED (GTI dla podanego tilt/azimuth z Open-Meteo) współczynnik orientacji
+  k_orient = 1.0 (brak podwójnego skalowania); dla HORIZONTAL stosujemy korektę orientacji
+  wynikającą z odchylenia od południa (180 st.) i nachylenia (~35 st.).
+  Moc chwilowa nie przekracza peakPowerKwp:
+    powerKw   = min(peakPowerKwp, peakPowerKwp * (irradianceWm2 / 1000) * efficiency * k_orient)
+    energyKwh = powerKw * 0.25
+  Dla irradianceWm2 == 0 wynik to dokładnie 0 kW i 0 kWh.
+
+[FR-04] Konfiguracja profilu domu (HouseholdProfile)
+Profil domu zawiera:
+- id (UUID), name (String), location (GeoLocation: latitude [-90, 90], longitude [-180, 180]).
+- Bazowe zużycie domu (baseLoadKw >= 0, np. 0.35 kW — lodówka, router, oświetlenie),
+  dające baseLoadKw * 0.25 kWh w każdym z 96 slotów.
+- Instalacja PV: Option<PvInstallation>.
+- Magazyn energii: Option<EnergyStorage>:
+  * capacityKwh > 0
+  * maxChargePowerKw > 0, maxDischargePowerKw > 0
+  * minSocPercent, maxSocPercent, initialSocPercent (0 <= minSoc <= initialSoc <= maxSoc <= 100)
+  * roundTripEfficiency w (0, 1] (np. 0.90)
+- Ładowarka EV: Option<EvCharger> (PRZERYWALNA):
+  * ładowanie może być rozłożone na dowolne, niekoniecznie ciągłe sloty wewnątrz okna
+    [earliestStartSlot, latestEndSlot],
+  * maxPowerKw > 0, targetEnergyKwh > 0, 0 <= earliestStartSlot <= latestEndSlot <= 95,
+  * walidacja wykonalności: (latestEndSlot - earliestStartSlot + 1) * maxPowerKw * 0.25 >= targetEnergyKwh.
+- Urządzenia domowe: List<Appliance> (NIEPRZERYWALNE):
+  * każde urządzenie pracuje w jednym CIĄGŁYM bloku durationSlots kwadransów w oknie
+    [earliestStartSlot, latestEndSlot],
+  * pola: id, name, powerKw > 0, durationSlots >= 1, earliestStartSlot, latestEndSlot,
+  * walidacja wykonalności: (latestEndSlot - earliestStartSlot + 1) >= durationSlots.
+- Taryfa dystrybucyjna (DistributionTariff) i stawka VAT (VatRate, domyślnie 0.23).
+
+[FR-05] Optymalizacja harmonogramu 24h w 3 trybach (implementacja na feature/optimization-engine)
+Dla zadanej daty, profilu domu, 96 cen rynkowych, 96 wartości produkcji PV i kursu
+EUR/PLN silnik generuje DailySchedule (96 ScheduleSlot + ScheduleSummary +
+List<NegativePriceRecommendation>):
+
+1. LOWEST_COST (najniższy koszt zakupu netto):
+   - Urządzenia nieprzerywalne umieszczane są w ciągłym oknie o najniższym koszcie
+     krańcowym (uwzględniając darmową nadwyżkę PV w oknie, a następnie cenę brutto z sieci).
+   - Ładowarka EV ładuje w najtańszych dostępnych slotach swojego okna (nadwyżki PV,
+     ujemne ceny RCE, najtańsze kwadranse).
+   - Magazyn energii realizuje arbitraż cenowy i magazynowanie nadwyżek PV: ładuje się
+     w najtańszych slotach / z nadwyżek PV / przy ujemnych cenach, rozładowuje w najdroższych,
+     zachowując minSoc <= SoC <= maxSoc i roundTripEfficiency (arbitraż z sieci tylko gdy
+     różnica cen pokrywa straty sprawności).
+
+2. MAX_SELF_CONSUMPTION (maksymalne zużycie własne z PV):
+   - Priorytetem jest maksymalizacja wskaźnika autokonsumpcji:
+       selfConsumptionRatio = (totalPvProductionKwh - totalGridExportKwh) / totalPvProductionKwh
+     (gdy totalPvProductionKwh == 0, wskaźnik wynosi 0).
+   - Urządzenia domowe i EV są przesuwane maksymalnie w godziny szczytu produkcji PV;
+     nadwyżki PV ładują magazyn, który rozładowuje się po zachodzie słońca.
+
+3. GRID_RELIEF (odciążenie sieci — Kompas Energetyczny PSE):
+   - Priorytetem jest minimalizacja poboru z sieci w slotach SAVING_REQUIRED (najwyższa kara)
+     i SAVING_RECOMMENDED (wysoka kara) oraz preferowanie slotów RECOMMENDED_USE.
+   - Urządzenia i EV unikają godzin szczytu; magazyn ładuje się przed szczytem (z PV lub
+     w RECOMMENDED_USE/NORMAL) i rozładowuje w szczycie, minimalizując peakHoursImportKwh.
+
+Bilans energetyczny w każdym slocie t (0..95):
+  totalDemand[t] = baseLoad[t] + appliancesLoad[t] + evCharge[t] + batteryCharge[t]
+  totalSupply[t] = pvProduction[t] + batteryDischarge[t]
+  gridImport[t]  = max(0, totalDemand[t] - totalSupply[t])
+  gridExport[t]  = max(0, totalSupply[t] - totalDemand[t])
+
+[FR-06] Opłaty dystrybucyjne, VAT, Net-Billing i przeliczenie na EUR
+- Taryfy dystrybucyjne (DistributionTariff):
+  * FlatTariff (np. G11): stała stawka ratePlnPerKwh >= 0 dla wszystkich 96 slotów.
+  * ZoneTariff (np. G12 / G12w): defaultRatePlnPerKwh + lista niepokrywających się
+    przedziałów TariffWindow(startSlot, endSlot, ratePlnPerKwh).
+  * Opłaty stałe (abonament, opłata mocowa) są świadomie pomijane.
+- Wzory cenowe (net-billing):
+    importNetPlnPerKwh   = rcePlnPerKwh + distributionPlnPerKwh
+    importGrossPlnPerKwh = importNetPlnPerKwh * (1 + vatRate)
+    exportPricePlnPerKwh = max(0, rcePlnPerKwh)
+    (przy ujemnych cenach RCE eksport daje 0 PLN/kWh, co premiuje autokonsumpcję)
+- Koszt netto slotu:
+    slotNetCostPln = gridImport[t] * importGrossPlnPerKwh[t] - gridExport[t] * exportPricePlnPerKwh[t]
+- Przeliczenie na EUR wg kursu NBP (1 EUR = rate PLN, rate > 0):
+    amountEur = amountPln / rate
+
+[FR-07] Porównywanie scenariuszy (ScenarioComparator)
+- Porównuje dwa pełne harmonogramy dla tej samej doby: baseline (np. bez magazynu) vs
+  alternative (np. z magazynem lub inny tryb optymalizacji).
+- Wzory:
+    savingsPln              = baseline.netCostPln - alternative.netCostPln
+    savingsEur              = baseline.netCostEur - alternative.netCostEur
+    savingsPercent          = (savingsPln / baseline.netCostPln) * 100   (jeśli baseline > 0; inaczej 0.00)
+    selfConsumptionDelta    = alternative.selfConsumptionRatio - baseline.selfConsumptionRatio
+    gridImportDeltaKwh      = alternative.totalGridImportKwh - baseline.totalGridImportKwh
+    peakHoursImportDeltaKwh = alternative.peakHoursImportKwh - baseline.peakHoursImportKwh
+
+[FR-08] Wykrywanie ujemnych cen i rekomendacje (NegativePriceAdvisor)
+- Skanuje 96 CalculatedPriceSlot pod kątem rcePlnPerKwh < 0.
+- Grupuje sąsiadujące sloty (i, i+1, ...) w ciągłe okna NegativePriceWindow
+  (date, startSlot, endSlot, slotCount, minRcePlnPerKwh, avgRcePlnPerKwh).
+- Dla każdego okna i HouseholdProfile generuje konkretne zalecenia (NegativePriceRecommendation):
+  * ChargeStorage       — jeśli jest EnergyStorage (ile kWh można doładować w tym oknie)
+  * ChargeEv            — jeśli jest EvCharger i okna się pokrywają (ile kWh w części wspólnej)
+  * ShiftAppliance      — dla każdego Appliance, którego okno nakłada się na okno cen ujemnych
+  * IncreaseConsumption — fallback z godzinami okna i minimalną ceną, gdy brak magazynu/EV/urządzeń
+
+[FR-09] Historia w PostgreSQL i statystyki historyczne (HistoricalStatisticsCalculator)
+- Zapisuje wygenerowane DailySchedule w PostgreSQL (powiązane z householdProfileId, datą, trybem).
+- Dla niepustej listy historycznych dni (pusta lista -> Either.left(StatisticsError)) wylicza
+  MetricStats(average, median, min, max) dla 5 metryk:
+  netCostPln, netCostEur, selfConsumptionRatio, pvProductionKwh, gridImportKwh.
+- Reguła mediany (po posortowaniu rosnąco):
+  * n nieparzyste: sorted[n / 2]
+  * n parzyste:    (sorted[n/2 - 1] + sorted[n/2]) / 2
+
+[FR-10] Eksport harmonogramu do CSV i JSON
+- Domena definiuje wyłącznie kontrakt: ExportFormat { CSV, JSON },
+  ExportedSchedule(fileName, format, content), ScheduleExportPort i ExportScheduleUseCase.
+- Adapter w infrastructure/adapter/out/export/:
+  * JSON: serializacja przez Jackson ObjectMapper, nazwa: voltflow-schedule-{date}-{mode}.json
+  * CSV: UTF-8 z nagłówkiem:
+    slot_index,start_time,end_time,pv_kwh,base_load_kwh,appliances_kwh,ev_kwh,
+    battery_charge_kwh,battery_discharge_kwh,battery_soc_pct,grid_import_kwh,
+    grid_export_kwh,net_cost_pln,net_cost_eur,grid_status,active_appliances
+    nazwa: voltflow-schedule-{date}-{mode}.csv
+
+
+--------------------------------------------------------------------------------
+5. KONTRAKT WARSTWY DOMENOWEJ (feature/domain-core)
+--------------------------------------------------------------------------------
+
+Modele (pl.voltflow.domain.model.*):
+- common:
+  * Currency (enum: PLN, EUR)
+  * Money (record: amount, currency; wspiera wartości dodatnie, zerowe i ujemne;
+    skala 2 HALF_UP; add/subtract/multiply/convertTo)
+  * TimeSlot (record: date, index 0..95; stałe SLOTS_PER_DAY=96, SLOT_DURATION_HOURS=0.25)
+  * GeoLocation (record: latitude [-90,90], longitude [-180,180])
+  * DomainError (sealed interface: ValidationError, PricingError, SolarForecastError,
+    ScheduleError, StatisticsError, ExternalDataError, NotFoundError)
+
+- market:
+  * GridLoadStatus (enum: RECOMMENDED_USE, NORMAL, SAVING_RECOMMENDED, SAVING_REQUIRED)
+  * EnergyPriceSlot (record: slot, rcePlnPerMwh, gridLoadStatus)
+  * DistributionTariff (sealed interface z rateFor(TimeSlot): FlatTariff, ZoneTariff)
+  * TariffWindow (record: startSlot, endSlot, ratePlnPerKwh; bez nakładania)
+  * VatRate (record: rate [0,1]; stała PL_STANDARD = 0.23)
+  * ExchangeRate (record: from, to, rate > 0, effectiveDate)
+  * CalculatedPriceSlot (record: slot, gridLoadStatus, rcePlnPerKwh, distributionPlnPerKwh,
+    importPriceNetPlnPerKwh, importPriceGrossPlnPerKwh, importPriceGrossEurPerKwh,
+    exportPricePlnPerKwh, exportPriceEurPerKwh)
+  * NegativePriceWindow (record: date, startSlot, endSlot, minRcePlnPerKwh, avgRcePlnPerKwh, slotCount)
+  * NegativePriceRecommendation (sealed interface: ChargeStorage, ChargeEv, ShiftAppliance, IncreaseConsumption)
+
+- pv:
+  * IrradianceType (enum: GLOBAL_TILTED, HORIZONTAL)
+  * PvInstallation (record: peakPowerKwp > 0, efficiency (0,1], tiltDegrees [0,90], azimuthDegrees [0,360])
+  * SolarIrradianceSlot (record: slot, irradianceWm2 >= 0, irradianceType)
+  * PvProductionSlot (record: slot, powerKw, energyKwh)
+
+- household:
+  * EnergyStorage (record: capacityKwh, maxChargePowerKw, maxDischargePowerKw,
+    minSocPercent, maxSocPercent, initialSocPercent, roundTripEfficiency)
+  * EvCharger (record: maxPowerKw, targetEnergyKwh, earliestStartSlot, latestEndSlot)
+  * Appliance (record: id, name, powerKw, durationSlots, earliestStartSlot, latestEndSlot)
+  * HouseholdProfile (record: id, name, location, baseLoadKw, Option<PvInstallation>,
+    Option<EnergyStorage>, Option<EvCharger>, List<Appliance>, DistributionTariff, VatRate;
+    metody pomocnicze: withoutEnergyStorage(), withEnergyStorage(EnergyStorage))
+
+- schedule:
+  * OptimizationMode (enum: LOWEST_COST, MAX_SELF_CONSUMPTION, GRID_RELIEF)
+  * ScheduleSlot (record: slot, pvProductionKwh, baseLoadKwh, appliancesLoadKwh, evChargeKwh,
+    batteryChargeKwh, batteryDischargeKwh, batterySocPercent, gridImportKwh, gridExportKwh,
+    netCostPln, netCostEur, gridLoadStatus, List<String> activeAppliances)
+  * ScheduleSummary (record: totalPvProductionKwh, totalConsumptionKwh, totalGridImportKwh,
+    totalGridExportKwh, selfConsumptionRatio, peakHoursImportKwh, totalImportCostPln,
+    totalExportRevenuePln, netCostPln, netCostEur; fabryka ScheduleSummary.fromSlots(...))
+  * DailySchedule (record: id, householdProfileId, date, mode, List<ScheduleSlot> [96],
+    ScheduleSummary, List<NegativePriceRecommendation>)
+  * ExportFormat (enum: CSV, JSON)
+  * ExportedSchedule (record: fileName, format, byte[] content)
+
+- analytics:
+  * ScenarioComparison (record: baselineLabel, alternativeLabel, baselineNetCostPln,
+    alternativeNetCostPln, savingsPln, savingsEur, savingsPercent, selfConsumptionDelta,
+    gridImportDeltaKwh, peakHoursImportDeltaKwh)
+  * MetricStats (record: average, median, min, max)
+  * HistoricalStatistics (record: daysCount >= 1, fromDate, toDate, netCostPln, netCostEur,
+    selfConsumptionRatio, pvProductionKwh, gridImportKwh)
+
+Porty wejściowe (pl.voltflow.domain.port.in):
+- OptimizeScheduleUseCase:       Either<DomainError, DailySchedule> optimize(OptimizeScheduleCommand)
+- CompareScenariosUseCase:       Either<DomainError, ScenarioComparison> compare(CompareScenariosCommand)
+                                 (gdzie CompareScenariosCommand zawiera ScenarioVariant(label, profile, mode))
+- GetHistoricalStatsUseCase:     Either<DomainError, HistoricalStatistics> getStatistics(UUID profileId, LocalDate from, LocalDate to)
+- ExportScheduleUseCase:         Either<DomainError, ExportedSchedule> export(UUID scheduleId, ExportFormat format)
+- ManageHouseholdProfileUseCase: save(HouseholdProfile), findById(UUID), findAll()
+
+Porty wyjściowe (pl.voltflow.domain.port.out):
+- EnergyMarketPort:               Either<DomainError, List<EnergyPriceSlot>> fetchDailyPrices(LocalDate date)
+- SolarForecastPort:              Either<DomainError, List<SolarIrradianceSlot>> fetchDailyIrradiance(GeoLocation, PvInstallation, LocalDate)
+- ExchangeRatePort:               Either<DomainError, ExchangeRate> fetchEurToPlnRate(LocalDate date)
+- ScheduleRepositoryPort:         save(DailySchedule), findById(UUID), findByProfileAndDateRange(UUID, LocalDate, LocalDate)
+- HouseholdProfileRepositoryPort: save(HouseholdProfile), findById(UUID), findAll()
+- ScheduleExportPort:             Either<DomainError, ExportedSchedule> export(DailySchedule, ExportFormat)
+
+Czyste serwisy domenowe (pl.voltflow.domain.service):
+1. EnergyPriceCalculator           — przeliczanie 96 slotów RCE + dystrybucja + VAT + net-billing + EUR
+2. PvProductionCalculator          — prognoza 96 slotów produkcji PV (kW, kWh)
+3. NegativePriceAdvisor            — wykrywanie cen ujemnych, okna i zalecenia dla profilu domu
+4. ScenarioComparator              — porównanie 2 harmonogramów (oszczędności PLN/EUR/%, autokonsumpcja, szczyt)
+5. HistoricalStatisticsCalculator  — średnia, mediana, min, max ze zbioru historycznych dni
+
+
+--------------------------------------------------------------------------------
+6. SPECYFIKACJA ZEWNĘTRZNYCH API (feature/external-apis)
+--------------------------------------------------------------------------------
+Wszystkie 3 klienty powstają w pl.voltflow.infrastructure.adapter.out.external
+(np. Spring RestClient) z Resilience4j (CircuitBreaker + Retry + Fallback),
+konfigurowalnymi base URL w application.yml (pod WireMock) i testami WireMock
+(sukces, timeout, HTTP 500, niepoprawny payload, fallback).
+
+1. PSE (JSON) -> implementacja EnergyMarketPort:
+   - Ceny RCE 15-min:
+     https://api.raporty.pse.pl/api/rce-pln?$filter=business_date eq 'YYYY-MM-DD'
+     (pole ceny: rce_pln w PLN/MWh, czas: udtczas / dtime).
+   - Kompas Energetyczny (godziny szczytu):
+     https://api.raporty.pse.pl/api/pdgsz?$filter=business_date eq 'YYYY-MM-DD'
+     Mapowanie kodów usage_fcst:
+       0 -> RECOMMENDED_USE
+       1 -> NORMAL
+       2 -> SAVING_RECOMMENDED
+       3 -> SAVING_REQUIRED
+     Rozszerzenie statusów godzinowych na odpowiednie 4 kwadranse.
+   - Normalizacja: adapter zapewnia zawsze dokładnie 96 slotów (w dni DST przycina
+     nadmiarowe lub uzupełnia brakujące sloty przed przekazaniem do domeny).
+
+2. Open-Meteo (JSON) -> implementacja SolarForecastPort:
+   - Endpoint: https://api.open-meteo.com/v1/forecast
+   - Parametry: latitude, longitude, minutely_15=global_tilted_irradiance,shortwave_radiation,
+     tilt, azimuth (konwersja z 0..360 na konwencję Open-Meteo -180..180, gdzie 0 = południe),
+     start_date, end_date, timezone=Europe/Warsaw.
+   - Preferencja global_tilted_irradiance z fallbackiem na shortwave_radiation.
+
+3. NBP (XML) -> implementacja ExchangeRatePort:
+   - Endpoint: https://api.nbp.pl/api/exchangerates/rates/a/eur/{YYYY-MM-DD}/?format=xml
+   - Ważny przypadek brzegowy: NBP nie publikuje kursów w weekendy i święta (zwraca 404).
+     Przy 404 adapter wykonuje fallback na ostatni dostępny kurs:
+     https://api.nbp.pl/api/exchangerates/rates/a/eur/last/1/?format=xml
+     i zwraca faktyczną effectiveDate z XML-a.
+   - Parsowanie XML w warstwie infrastructure (np. javax.xml / Jackson XML).
+
+
+--------------------------------------------------------------------------------
+7. SPECYFIKACJA BAZY DANYCH I PERSYSTENCJI (feature/persistence-flyway)
+--------------------------------------------------------------------------------
+Migracje Flyway w backend/src/main/resources/db/migration/:
+- V1__create_household_profiles.sql:
+  * household_profiles (UUID PK, name, latitude, longitude, base_load_kw, konfiguracja PV,
+    magazynu, EV, taryfy dystrybucyjnej i VAT, created_at, updated_at)
+  * household_appliances (FK -> household_profiles ON DELETE CASCADE, name, power_kw,
+    duration_slots, earliest_start_slot, latest_end_slot)
+- V2__create_daily_schedules.sql:
+  * daily_schedules (UUID PK, household_profile_id FK, schedule_date, optimization_mode,
+    pola podsumowania ScheduleSummary, recommendations_json JSONB, created_at)
+  * schedule_slots (FK -> daily_schedules ON DELETE CASCADE, slot_index 0..95,
+    UNIQUE(daily_schedule_id, slot_index), wszystkie pola slotu, active_appliances JSONB/TEXT[])
+  * Indeks pod historię: (household_profile_id, schedule_date)
+
+Zasady JPA:
+- Encje *Entity trzymamy wyłącznie w infrastructure/adapter/out/persistence + osobne mappery
+  Entity <-> Domain (nigdy nie dajemy adnotacji JPA na klasach domenowych).
+- Hibernate ma ddl-auto: validate -> testy integracyjne muszą weryfikować zgodność
+  migracji Flyway z encjami JPA na prawdziwym PostgreSQL.
+
+
+--------------------------------------------------------------------------------
+8. SPECYFIKACJA REST API (feature/rest-api)
+--------------------------------------------------------------------------------
+Prefiks: /api/v1, JSON, walidacja (jakarta.validation), globalny handler błędów
+(@RestControllerAdvice) zwracający RFC 7807 ProblemDetail:
+- ValidationError                                 -> HTTP 400 Bad Request
+- NotFoundError                                   -> HTTP 404 Not Found
+- PricingError / ScheduleError / StatisticsError  -> HTTP 422 Unprocessable Entity
+- ExternalDataError                               -> HTTP 502 / 503
+
+Endpointy:
+- GET    /api/v1/profiles                                  Lista profili domów
+- GET    /api/v1/profiles/{id}                             Szczegóły profilu
+- POST   /api/v1/profiles                                  Utworzenie profilu
+- PUT    /api/v1/profiles/{id}                             Aktualizacja profilu
+- GET    /api/v1/market/prices?date=YYYY-MM-DD             Podgląd 96 cen 15-min + statusy PSE + okna ujemne
+- POST   /api/v1/schedules/optimize                        Optymalizacja 24h i zapis (profileId, date, mode)
+- GET    /api/v1/schedules/{id}                            Pobranie zapisanego harmonogramu
+- GET    /api/v1/schedules?profileId=&from=&to=            Historia zapisanych harmonogramów
+- POST   /api/v1/schedules/compare                         Porównanie 2 scenariuszy (np. z magazynem vs bez)
+- GET    /api/v1/statistics?profileId=&from=&to=           Statystyki historyczne (avg, median, min, max)
+- GET    /api/v1/schedules/{id}/export?format=CSV|JSON     Eksport harmonogramu (Content-Disposition: attachment)
+
+Konfiguracja w infrastructure/config:
+- CORS dla http://localhost:5173 (Vite dev server)
+- DomainConfig i ApplicationConfig spinające beany domain i application.
+
+
+--------------------------------------------------------------------------------
+9. SPECYFIKACJA FRONTENDU (feature/frontend-dashboard)
+--------------------------------------------------------------------------------
+React 19 + TypeScript + Vite + Recharts + Lucide Icons, 4 główne sekcje:
+1. Dashboard optymalizacji 24h:
+   - Wybór profilu, daty i trybu (LOWEST_COST / MAX_SELF_CONSUMPTION / GRID_RELIEF) + "Optymalizuj".
+   - Karty KPI: koszt netto (PLN i EUR), autokonsumpcja (%), produkcja PV (kWh),
+     pobór z sieci (kWh), pobór w szczycie (kWh).
+   - Wykres cen 15-min brutto PLN/kWh z kolorami statusów Kompasu PSE i oznaczeniem cen ujemnych.
+   - Wykres bilansu mocy (PV vs zużycie bazowe + urządzenia + EV + magazyn + krzywa SoC %).
+   - Panel rekomendacji dla cen ujemnych.
+   - Przyciski Eksportuj CSV i Eksportuj JSON.
+2. Konfigurator profilu domu:
+   - Formularz lokalizacji, baseLoadKw, PV, magazynu, EV, listy urządzeń (dodaj/usuń),
+     taryfy (G11/G12) i VAT.
+3. Porównywarka scenariuszy:
+   - Porównanie "z magazynem vs bez magazynu" (lub 2 tryby) dla wybranego dnia:
+     karty różnicy kosztów (PLN, EUR, %) + wykres słupkowy.
+4. Historia i statystyki:
+   - Zakres dat -> karty średnia / mediana / min / max, wykres trendu kosztów w czasie,
+     tabela zapisanych dni z podglądem i eksportem.
+
+
+--------------------------------------------------------------------------------
+10. STRATEGIA TESTÓW I DEFINITION OF DONE
+--------------------------------------------------------------------------------
+- domain: 100% czystych testów jednostkowych (JUnit 5 + AssertJ, bez @SpringBootTest).
+  Obowiązkowe przypadki brzegowe: ceny ujemne, eksport zerowany przy RCE < 0, zerowe
+  nasłonecznienie, mediana dla parzystej i nieparzystej liczby dni, zerowy koszt bazowy
+  w komparatorze, błędne dane -> Either.left.
+- application: testy jednostkowe silnika optymalizacji i use case'ów ze stubami portów (bez Springa).
+- infrastructure/external: testy WireMock (JSON/XML, weekendowe 404 w NBP + fallback, 5xx, Retry/CB).
+- infrastructure/persistence: testy integracyjne Flyway + PostgreSQL (ddl-auto: validate).
+- infrastructure/web: testy MockMvc/WebMvcTest kontrolerów, walidacji i ProblemDetail.
+- Warunek merge'a każdego PR-a: zielone CI (./mvnw test + npm run build), zero naruszeń
+  granic warstw, Code Review drugiego członka zespołu.
+
+
+--------------------------------------------------------------------------------
+11. PLAN FAZOWY, PODZIAŁ PRACY (2 OSOBY) I GIT FLOW
+--------------------------------------------------------------------------------
+Faza 1 (TERAZ — wspólny fundament, 1 PR do main):
+- Branch: feature/domain-core
+- Zakres: cały pl.voltflow.domain (model, porty in/out, 5 serwisów + testy jednostkowe).
+
+Faza 2 (równolegle po merge'u Fazy 1):
+- Osoba 1 -> feature/external-apis
+  Klienci PSE (JSON + Kompas), Open-Meteo (JSON), NBP (XML) + Resilience4j + WireMock.
+- Osoba 2 -> feature/persistence-flyway
+  Migracje Flyway, encje JPA, repozytoria i adaptery PostgreSQL + testy integracyjne.
+
+Faza 3 (równolegle):
+- Osoba 1 -> feature/optimization-engine
+  Silnik optymalizacji (3 tryby) + Use Case'y w pl.voltflow.application.usecase + testy.
+- Osoba 2 -> feature/rest-api
+  Kontrolery REST /api/v1/*, DTO, ProblemDetail, adapter CSV/JSON, wiring beanów, CORS.
+
+Faza 4 (równolegle — 2 PR-y):
+- Osoba 1 -> feature/frontend-dashboard (cz. 1)
+  Dashboard 24h, wykresy cen/PV/bilansu (Recharts), alerty cen ujemnych, statusy PSE.
+- Osoba 2 -> feature/frontend-dashboard (cz. 2)
+  Konfigurator profilu domu, porównywarka scenariuszy, historia/statystyki, eksport CSV/JSON.
+
+Zasady Git Flow:
+1. Nigdy nie pushujemy bezpośrednio na main. Nowy branch zawsze od aktualnego main:
+     git checkout main && git pull origin main
+     git checkout -b feature/<nazwa-brancha>
+2. Conventional Commits:
+     feat(scope): ... | fix(scope): ... | test(scope): ... | chore(scope): ... | docs: ...
+3. Synchronizacja brancha ze zmianami na main:
+     git fetch origin && git rebase origin/main
+4. Każdy branch trafia na main wyłącznie przez Pull Request z zielonym CI i Code Review.
+
+
+--------------------------------------------------------------------------------
+12. INSTRUKCJA DLA AGENTA AI (DO PRZEKAZANIA WRAZ Z TYM PLIKIEM)
+--------------------------------------------------------------------------------
+Jeśli pracujesz nad tym projektem jako agent AI:
+1. Sprawdź aktywny branch (git branch --show-current) i pracuj WYŁĄCZNIE w zakresie
+   przypisanym do tego brancha w Sekcji 11. Nie modyfikuj warstw należących do innych
+   faz, chyba że użytkownik wyraźnie o to poprosi.
+2. Bezwzględnie przestrzegaj granic architektury heksagonalnej z Sekcji 3:
+   - zero Spring/JPA/Jackson/Jakarta Validation w pl.voltflow.domain,
+   - zero adnotacji Springa w pl.voltflow.application,
+   - używaj record, sealed interface, BigDecimal (HALF_UP) oraz Vavr (Either, Option, Try).
+3. Nie zmieniaj podpisów portów i kontraktów domenowych z main bez wyraźnej zgody obu
+   członków zespołu — to wspólny kontrakt umożliwiający pracę równoległą.
+4. Każdą zmianę weryfikuj lokalnie przed zakończeniem zadania:
+   - backend: ./mvnw test
+   - frontend: npm run build oraz npm run lint
+5. Śledź i aktualizuj pliki TODO_stage*.md (np. TODO_stage1.md dla feature/domain-core):
+   sprawdzaj stan checkboxów (- [ ] / - [x]), realizuj kolejny niezaznaczony krok,
+   a po przejściu testów zaznacz wykonane punkty przed commitem.
