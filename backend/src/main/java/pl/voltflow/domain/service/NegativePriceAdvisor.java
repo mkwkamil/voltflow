@@ -77,11 +77,13 @@ public final class NegativePriceAdvisor {
             int overlap = overlappingSlots(ev.earliestStartSlot(), ev.latestEndSlot(), window);
             if (overlap > 0) {
                 BigDecimal chargeKwh = evChargeKwh(ev, overlap);
-                result.add(new NegativePriceRecommendation.ChargeEv(
-                        window,
-                        chargeKwh,
-                        "Charge the electric vehicle with up to %s kWh between %s"
-                                .formatted(chargeKwh.toPlainString(), period)));
+                if (chargeKwh.signum() > 0) {
+                    result.add(new NegativePriceRecommendation.ChargeEv(
+                            window,
+                            chargeKwh,
+                            "Charge the electric vehicle with up to %s kWh between %s"
+                                    .formatted(chargeKwh.toPlainString(), period)));
+                }
             }
         });
 
