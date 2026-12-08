@@ -127,15 +127,15 @@
 
 ---
 
-### [ ] Krok 8: Serwis `NegativePriceAdvisor` + testy (`pl.voltflow.domain.service`)
-- [ ] **8.1** Implementacja `NegativePriceAdvisor.java`:
+### [x] Krok 8: Serwis `NegativePriceAdvisor` + testy (`pl.voltflow.domain.service`)
+- [x] **8.1** Implementacja `NegativePriceAdvisor.java`:
   - wyszukiwanie slotów z `rcePlnPerKwh < 0` i łączenie sąsiednich indeksów w `List<NegativePriceWindow>`,
   - generowanie `List<NegativePriceRecommendation>` na bazie `HouseholdProfile`:
     - `ChargeStorage` (gdy jest magazyn z dostępnym miejscem `usableHeadroomKwh`),
     - `ChargeEv` (gdy okno ładowarki EV przecina okno cen ujemnych),
     - `ShiftAppliance` (dla urządzeń, których okno pracy nakłada się na okno cen ujemnych),
     - `IncreaseConsumption` (fallback, gdy brak powyższych).
-- [ ] **8.2** Testy `NegativePriceAdvisorTest.java`: brak cen ujemnych (pusta lista), jedno ciągłe okno, dwa rozłączne okna w ciągu dnia, profil z magazynem + EV + pralką, goły profil bez PV/magazynu/EV (fallback `IncreaseConsumption`).
+- [x] **8.2** Testy `NegativePriceAdvisorTest.java`: brak cen ujemnych (pusta lista), jedno ciągłe okno, dwa rozłączne okna w ciągu dnia, profil z magazynem + EV + pralką, goły profil bez PV/magazynu/EV (fallback `IncreaseConsumption`).
 
 ---
 
