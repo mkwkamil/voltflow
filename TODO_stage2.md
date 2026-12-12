@@ -225,12 +225,12 @@
 
 ---
 
-### [ ] Krok B4: Encje JPA, repozytorium i mapper dla `DailySchedule` (`pl.voltflow.infrastructure.adapter.out.persistence.schedule`)
-- [ ] **B4.1** Encje JPA:
+### [x] Krok B4: Encje JPA, repozytorium i mapper dla `DailySchedule` (`pl.voltflow.infrastructure.adapter.out.persistence.schedule`)
+- [x] **B4.1** Encje JPA:
   - `DailyScheduleEntity.java`, `ScheduleSlotEntity.java`, `ScheduleRecommendationEntity.java` z relacjami `@OneToMany(..., cascade = CascadeType.ALL, orphanRemoval = true)` i typami kolumn zgodnymi 1:1 z `V2__create_daily_schedules.sql`.
-- [ ] **B4.2** `SpringDataDailyScheduleRepository.java` (`extends JpaRepository<DailyScheduleEntity, UUID>`):
+- [x] **B4.2** `SpringDataDailyScheduleRepository.java` (`extends JpaRepository<DailyScheduleEntity, UUID>`):
   - metoda `List<DailyScheduleEntity> findByHouseholdProfileIdAndScheduleDateBetweenOrderByScheduleDateAsc(UUID householdProfileId, LocalDate from, LocalDate to)`.
-- [ ] **B4.3** `DailySchedulePersistenceMapper.java`:
+- [x] **B4.3** `DailySchedulePersistenceMapper.java`:
   - dwukierunkowe mapowanie `DailySchedule <-> DailyScheduleEntity`:
     - 96 obiektów `ScheduleSlot` (wraz z kodowaniem/dekodowaniem `List<String> activeAppliances` do kolumny `active_appliances`),
     - `ScheduleSummary` (`Money.pln(...)`, `Money.eur(...)`),
