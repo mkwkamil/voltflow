@@ -19,6 +19,8 @@ import pl.voltflow.domain.model.pv.PvInstallation;
 import java.util.ArrayList;
 import java.util.List;
 
+import static pl.voltflow.infrastructure.adapter.out.persistence.PersistenceSupport.databaseError;
+
 /**
  * Two-way mapping {@link HouseholdProfile} &lt;-&gt; {@link HouseholdProfileEntity}.
  *
@@ -34,7 +36,6 @@ public final class HouseholdProfilePersistenceMapper {
 
     static final String TARIFF_FLAT = "FLAT";
     static final String TARIFF_ZONE = "ZONE";
-    private static final String SOURCE = "POSTGRESQL";
 
     public HouseholdProfileEntity toEntity(HouseholdProfile profile) {
         HouseholdProfileEntity entity = new HouseholdProfileEntity(profile.id());
@@ -79,9 +80,9 @@ public final class HouseholdProfilePersistenceMapper {
 
     public Either<DomainError, HouseholdProfile> toDomain(HouseholdProfileEntity entity) {
         if (entity == null) {
-            return Either.left(new DomainError.ExternalDataError(SOURCE, "Household profile entity must not be null"));
+            return Either.left(databaseError("Household profile entity must not be null"));
         }
-        return readTariff(entity).flatMap(tariff -> Try.of(() -> new HouseholdProfile(
+        return Try.of(() -> new HouseholdProfile(
                         entity.getId(),
                         entity.getName(),
                         new GeoLocation(entity.getLatitude(), entity.getLongitude()),
@@ -90,10 +91,11 @@ public final class HouseholdProfilePersistenceMapper {
                         readStorage(entity),
                         readEv(entity),
                         readAppliances(entity),
-                        tariff,
+                        readTariff(entity),
                         new VatRate(entity.getVatRate())))
                 .toEither()
-                .mapLeft(error -> corrupted(entity, error)));
+                .mapLeft(error -> databaseError(
+                        "Corrupted household profile %s: %s".formatted(entity.getId(), error.getMessage())));
     }
 
     // ---------------------------------------------------------------- write helpers
@@ -192,26 +194,19 @@ public final class HouseholdProfilePersistenceMapper {
         return appliances;
     }
 
-    private static Either<DomainError, DistributionTariff> readTariff(HouseholdProfileEntity entity) {
-        String type = entity.getTariffType();
-        if (TARIFF_FLAT.equals(type)) {
-            return Try.<DistributionTariff>of(() -> new FlatTariff(entity.getTariffName(), entity.getTariffDefaultRate()))
-                    .toEither()
-                    .mapLeft(error -> corrupted(entity, error));
-        }
-        if (TARIFF_ZONE.equals(type)) {
-            return Try.<DistributionTariff>of(() -> {
-                        List<TariffWindow> windows = new ArrayList<>(entity.getTariffWindows().size());
-                        for (HouseholdTariffWindowEntity row : entity.getTariffWindows()) {
-                            windows.add(new TariffWindow(row.getStartSlot(), row.getEndSlot(), row.getRatePlnPerKwh()));
-                        }
-                        return new ZoneTariff(entity.getTariffName(), entity.getTariffDefaultRate(), windows);
-                    })
-                    .toEither()
-                    .mapLeft(error -> corrupted(entity, error));
-        }
-        return Either.left(new DomainError.ExternalDataError(SOURCE,
-                "Unknown tariff_type '%s' for household profile %s".formatted(type, entity.getId())));
+    private static DistributionTariff readTariff(HouseholdProfileEntity entity) {
+        return switch (entity.getTariffType()) {
+            case TARIFF_FLAT -> new FlatTariff(entity.getTariffName(), entity.getTariffDefaultRate());
+            case TARIFF_ZONE -> {
+                List<TariffWindow> windows = new ArrayList<>(entity.getTariffWindows().size());
+                for (HouseholdTariffWindowEntity row : entity.getTariffWindows()) {
+                    windows.add(new TariffWindow(row.getStartSlot(), row.getEndSlot(), row.getRatePlnPerKwh()));
+                }
+                yield new ZoneTariff(entity.getTariffName(), entity.getTariffDefaultRate(), windows);
+            }
+            case null, default -> throw new IllegalStateException(
+                    "Unknown tariff_type '%s'".formatted(entity.getTariffType()));
+        };
     }
 
     private static int required(Integer value, String column) {
@@ -219,10 +214,5 @@ public final class HouseholdProfilePersistenceMapper {
             throw new IllegalStateException("Column " + column + " must not be null when its group is present");
         }
         return value;
-    }
-
-    private static DomainError corrupted(HouseholdProfileEntity entity, Throwable error) {
-        return new DomainError.ExternalDataError(SOURCE,
-                "Corrupted household profile %s: %s".formatted(entity.getId(), error.getMessage()));
     }
 }

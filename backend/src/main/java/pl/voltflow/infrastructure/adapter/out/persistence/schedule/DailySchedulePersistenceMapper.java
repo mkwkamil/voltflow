@@ -20,6 +20,8 @@ import pl.voltflow.domain.model.schedule.ScheduleSummary;
 import java.util.ArrayList;
 import java.util.List;
 
+import static pl.voltflow.infrastructure.adapter.out.persistence.PersistenceSupport.databaseError;
+
 /**
  * Two-way mapping {@link DailySchedule} &lt;-&gt; {@link DailyScheduleEntity}.
  *
@@ -41,7 +43,6 @@ public final class DailySchedulePersistenceMapper {
     static final String SHIFT_APPLIANCE = "SHIFT_APPLIANCE";
     static final String INCREASE_CONSUMPTION = "INCREASE_CONSUMPTION";
 
-    private static final String SOURCE = "POSTGRESQL";
     private static final char SEPARATOR = ',';
     private static final char ESCAPE = '\\';
 
@@ -77,7 +78,7 @@ public final class DailySchedulePersistenceMapper {
 
     public Either<DomainError, DailySchedule> toDomain(DailyScheduleEntity entity) {
         if (entity == null) {
-            return Either.left(new DomainError.ExternalDataError(SOURCE, "Daily schedule entity must not be null"));
+            return Either.left(databaseError("Daily schedule entity must not be null"));
         }
         return Try.of(() -> new DailySchedule(
                         entity.getId(),
@@ -88,7 +89,7 @@ public final class DailySchedulePersistenceMapper {
                         readSummary(entity),
                         readRecommendations(entity)))
                 .toEither()
-                .mapLeft(error -> new DomainError.ExternalDataError(SOURCE,
+                .mapLeft(error -> databaseError(
                         "Corrupted daily schedule %s: %s".formatted(entity.getId(), error.getMessage())));
     }
 
