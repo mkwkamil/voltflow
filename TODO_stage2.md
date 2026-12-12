@@ -154,8 +154,8 @@
 
 ---
 
-### [ ] Krok B1: Migracje bazodanowe Flyway (`backend/src/main/resources/db/migration/`)
-- [ ] **B1.1** `V1__create_household_profiles.sql`:
+### [x] Krok B1: Migracje bazodanowe Flyway (`backend/src/main/resources/db/migration/`)
+- [x] **B1.1** `V1__create_household_profiles.sql`:
   - tabela `household_profiles`:
     - `id UUID PRIMARY KEY`
     - `name VARCHAR(255) NOT NULL`
@@ -175,7 +175,7 @@
     - `household_profile_id UUID NOT NULL REFERENCES household_profiles(id) ON DELETE CASCADE`
     - `appliance_id VARCHAR(128) NOT NULL`, `name VARCHAR(255) NOT NULL`, `power_kw NUMERIC(12, 4) NOT NULL`, `duration_slots INTEGER NOT NULL`, `earliest_start_slot INTEGER NOT NULL`, `latest_end_slot INTEGER NOT NULL`
     - `CONSTRAINT uq_household_appliance UNIQUE (household_profile_id, appliance_id)`
-- [ ] **B1.2** `V2__create_daily_schedules.sql`:
+- [x] **B1.2** `V2__create_daily_schedules.sql`:
   - tabela `daily_schedules`:
     - `id UUID PRIMARY KEY`
     - `household_profile_id UUID NOT NULL REFERENCES household_profiles(id) ON DELETE CASCADE`
@@ -201,7 +201,7 @@
     - `window_date DATE NOT NULL`, `start_slot INTEGER NOT NULL`, `end_slot INTEGER NOT NULL`, `min_rce_pln_per_kwh NUMERIC(12, 4) NOT NULL`, `avg_rce_pln_per_kwh NUMERIC(12, 4) NOT NULL`, `slot_count INTEGER NOT NULL`
     - pola wariantowe (nullable): `recommended_charge_kwh NUMERIC(12, 4)`, `appliance_id VARCHAR(128)`, `appliance_name VARCHAR(255)`
     - `message TEXT NOT NULL`
-- [ ] **B1.3** Usuń `backend/src/main/resources/db/migration/.gitkeep`.
+- [x] **B1.3** Usuń `backend/src/main/resources/db/migration/.gitkeep`.
 
 ---
 
