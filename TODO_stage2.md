@@ -238,14 +238,14 @@
 
 ---
 
-### [ ] Krok B5: Adapter `JpaScheduleRepositoryAdapter`, `PersistenceConfig` i testy jednostkowe mappera
-- [ ] **B5.1** `JpaScheduleRepositoryAdapter.java` implementujący `ScheduleRepositoryPort`:
+### [x] Krok B5: Adapter `JpaScheduleRepositoryAdapter`, `PersistenceConfig` i testy jednostkowe mappera
+- [x] **B5.1** `JpaScheduleRepositoryAdapter.java` implementujący `ScheduleRepositoryPort`:
   - metody `save(DailySchedule)`, `findById(UUID)`, `findByProfileAndDateRange(UUID householdProfileId, LocalDate from, LocalDate to)`,
   - walidacja argumentów (np. `from != null && to != null && !from.isAfter(to)` -> w razie błędu `Either.left(ValidationError)`), obsługa wyjątków bazy przez Vavr `Try` -> `Either.left(new DomainError.ExternalDataError("POSTGRESQL", ...))`.
-- [ ] **B5.2** `PersistenceConfig.java` w `pl.voltflow.infrastructure.config`:
+- [x] **B5.2** `PersistenceConfig.java` w `pl.voltflow.infrastructure.config`:
   - `@Configuration` rejestrująca beany `HouseholdProfileRepositoryPort` oraz `ScheduleRepositoryPort`,
   - usunięcie `backend/src/main/java/pl/voltflow/infrastructure/adapter/out/persistence/.gitkeep`.
-- [ ] **B5.3** Szybki test jednostkowy `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/persistence/schedule/DailySchedulePersistenceMapperTest.java`:
+- [x] **B5.3** Szybki test jednostkowy `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/persistence/schedule/DailySchedulePersistenceMapperTest.java`:
   - round-trip `Domain -> Entity -> Domain` pełnego 96-slotowego `DailySchedule` zawierającego aktywne urządzenia, ujemny koszt netto oraz wszystkie 4 warianty `NegativePriceRecommendation`.
 
 ---
