@@ -154,8 +154,8 @@
 
 ---
 
-### [ ] Krok B1: Migracje bazodanowe Flyway (`backend/src/main/resources/db/migration/`)
-- [ ] **B1.1** `V1__create_household_profiles.sql`:
+### [x] Krok B1: Migracje bazodanowe Flyway (`backend/src/main/resources/db/migration/`)
+- [x] **B1.1** `V1__create_household_profiles.sql`:
   - tabela `household_profiles`:
     - `id UUID PRIMARY KEY`
     - `name VARCHAR(255) NOT NULL`
@@ -175,7 +175,7 @@
     - `household_profile_id UUID NOT NULL REFERENCES household_profiles(id) ON DELETE CASCADE`
     - `appliance_id VARCHAR(128) NOT NULL`, `name VARCHAR(255) NOT NULL`, `power_kw NUMERIC(12, 4) NOT NULL`, `duration_slots INTEGER NOT NULL`, `earliest_start_slot INTEGER NOT NULL`, `latest_end_slot INTEGER NOT NULL`
     - `CONSTRAINT uq_household_appliance UNIQUE (household_profile_id, appliance_id)`
-- [ ] **B1.2** `V2__create_daily_schedules.sql`:
+- [x] **B1.2** `V2__create_daily_schedules.sql`:
   - tabela `daily_schedules`:
     - `id UUID PRIMARY KEY`
     - `household_profile_id UUID NOT NULL REFERENCES household_profiles(id) ON DELETE CASCADE`
@@ -201,36 +201,36 @@
     - `window_date DATE NOT NULL`, `start_slot INTEGER NOT NULL`, `end_slot INTEGER NOT NULL`, `min_rce_pln_per_kwh NUMERIC(12, 4) NOT NULL`, `avg_rce_pln_per_kwh NUMERIC(12, 4) NOT NULL`, `slot_count INTEGER NOT NULL`
     - pola wariantowe (nullable): `recommended_charge_kwh NUMERIC(12, 4)`, `appliance_id VARCHAR(128)`, `appliance_name VARCHAR(255)`
     - `message TEXT NOT NULL`
-- [ ] **B1.3** Usuń `backend/src/main/resources/db/migration/.gitkeep`.
+- [x] **B1.3** Usuń `backend/src/main/resources/db/migration/.gitkeep`.
 
 ---
 
-### [ ] Krok B2: Encje JPA, repozytorium i mapper dla `HouseholdProfile` (`pl.voltflow.infrastructure.adapter.out.persistence.profile`)
-- [ ] **B2.1** Encje JPA:
+### [x] Krok B2: Encje JPA, repozytorium i mapper dla `HouseholdProfile` (`pl.voltflow.infrastructure.adapter.out.persistence.profile`)
+- [x] **B2.1** Encje JPA:
   - `HouseholdProfileEntity.java`, `HouseholdTariffWindowEntity.java`, `HouseholdApplianceEntity.java` z relacjami `@OneToMany(mappedBy = ..., cascade = CascadeType.ALL, orphanRemoval = true)` i dokładnymi adnotacjami `@Column(precision = ..., scale = ...)` pasującymi 1:1 do `V1__create_household_profiles.sql` (nigdy nie nakładaj adnotacji JPA na rekordy z `domain`!).
-- [ ] **B2.2** `SpringDataHouseholdProfileRepository.java` (`extends JpaRepository<HouseholdProfileEntity, UUID>`).
-- [ ] **B2.3** `HouseholdProfilePersistenceMapper.java`:
+- [x] **B2.2** `SpringDataHouseholdProfileRepository.java` (`extends JpaRepository<HouseholdProfileEntity, UUID>`).
+- [x] **B2.3** `HouseholdProfilePersistenceMapper.java`:
   - dwukierunkowa konwersja `HouseholdProfile <-> HouseholdProfileEntity` (oraz pomocnicza metoda aktualizująca istniejącą encję zarządzaną przez Hibernate przy `save`, tak aby `orphanRemoval = true` czysto podmieniał okna taryfowe i urządzenia bez konfliktu `UNIQUE`),
   - poprawne mapowanie Vavr `Option<PvInstallation>`, `Option<EnergyStorage>`, `Option<EvCharger>` oraz `DistributionTariff` (`FlatTariff` vs `ZoneTariff`).
 
 ---
 
-### [ ] Krok B3: Adapter `JpaHouseholdProfileRepositoryAdapter` + testy jednostkowe mappera
-- [ ] **B3.1** `JpaHouseholdProfileRepositoryAdapter.java` implementujący `HouseholdProfileRepositoryPort`:
+### [x] Krok B3: Adapter `JpaHouseholdProfileRepositoryAdapter` + testy jednostkowe mappera
+- [x] **B3.1** `JpaHouseholdProfileRepositoryAdapter.java` implementujący `HouseholdProfileRepositoryPort`:
   - metody `save(HouseholdProfile)`, `findById(UUID)`, `findAll()`,
   - używa `@Transactional` (w warstwie `infrastructure` jest to w 100% dozwolone i wskazane!) oraz Vavr `Try`, mapując błędy bazy danych na `Either.left(new DomainError.ExternalDataError("POSTGRESQL", ...))`, a brak rekordu w `findById` na `Either.right(Option.none())`.
-- [ ] **B3.2** Szybki test jednostkowy `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/persistence/profile/HouseholdProfilePersistenceMapperTest.java` (bez bazy danych):
+- [x] **B3.2** Szybki test jednostkowy `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/persistence/profile/HouseholdProfilePersistenceMapperTest.java` (bez bazy danych):
   - round-trip `Domain -> Entity -> Domain` dla pełnego profilu (PV + magazyn + EV + 2 urządzenia + taryfa strefowa G12),
   - round-trip dla minimalnego profilu (`Option.none()` dla PV/magazynu/EV, pusta lista urządzeń, taryfa płaska G11).
 
 ---
 
-### [ ] Krok B4: Encje JPA, repozytorium i mapper dla `DailySchedule` (`pl.voltflow.infrastructure.adapter.out.persistence.schedule`)
-- [ ] **B4.1** Encje JPA:
+### [x] Krok B4: Encje JPA, repozytorium i mapper dla `DailySchedule` (`pl.voltflow.infrastructure.adapter.out.persistence.schedule`)
+- [x] **B4.1** Encje JPA:
   - `DailyScheduleEntity.java`, `ScheduleSlotEntity.java`, `ScheduleRecommendationEntity.java` z relacjami `@OneToMany(..., cascade = CascadeType.ALL, orphanRemoval = true)` i typami kolumn zgodnymi 1:1 z `V2__create_daily_schedules.sql`.
-- [ ] **B4.2** `SpringDataDailyScheduleRepository.java` (`extends JpaRepository<DailyScheduleEntity, UUID>`):
+- [x] **B4.2** `SpringDataDailyScheduleRepository.java` (`extends JpaRepository<DailyScheduleEntity, UUID>`):
   - metoda `List<DailyScheduleEntity> findByHouseholdProfileIdAndScheduleDateBetweenOrderByScheduleDateAsc(UUID householdProfileId, LocalDate from, LocalDate to)`.
-- [ ] **B4.3** `DailySchedulePersistenceMapper.java`:
+- [x] **B4.3** `DailySchedulePersistenceMapper.java`:
   - dwukierunkowe mapowanie `DailySchedule <-> DailyScheduleEntity`:
     - 96 obiektów `ScheduleSlot` (wraz z kodowaniem/dekodowaniem `List<String> activeAppliances` do kolumny `active_appliances`),
     - `ScheduleSummary` (`Money.pln(...)`, `Money.eur(...)`),
@@ -238,28 +238,28 @@
 
 ---
 
-### [ ] Krok B5: Adapter `JpaScheduleRepositoryAdapter`, `PersistenceConfig` i testy jednostkowe mappera
-- [ ] **B5.1** `JpaScheduleRepositoryAdapter.java` implementujący `ScheduleRepositoryPort`:
+### [x] Krok B5: Adapter `JpaScheduleRepositoryAdapter`, `PersistenceConfig` i testy jednostkowe mappera
+- [x] **B5.1** `JpaScheduleRepositoryAdapter.java` implementujący `ScheduleRepositoryPort`:
   - metody `save(DailySchedule)`, `findById(UUID)`, `findByProfileAndDateRange(UUID householdProfileId, LocalDate from, LocalDate to)`,
   - walidacja argumentów (np. `from != null && to != null && !from.isAfter(to)` -> w razie błędu `Either.left(ValidationError)`), obsługa wyjątków bazy przez Vavr `Try` -> `Either.left(new DomainError.ExternalDataError("POSTGRESQL", ...))`.
-- [ ] **B5.2** `PersistenceConfig.java` w `pl.voltflow.infrastructure.config`:
+- [x] **B5.2** `PersistenceConfig.java` w `pl.voltflow.infrastructure.config`:
   - `@Configuration` rejestrująca beany `HouseholdProfileRepositoryPort` oraz `ScheduleRepositoryPort`,
   - usunięcie `backend/src/main/java/pl/voltflow/infrastructure/adapter/out/persistence/.gitkeep`.
-- [ ] **B5.3** Szybki test jednostkowy `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/persistence/schedule/DailySchedulePersistenceMapperTest.java`:
+- [x] **B5.3** Szybki test jednostkowy `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/persistence/schedule/DailySchedulePersistenceMapperTest.java`:
   - round-trip `Domain -> Entity -> Domain` pełnego 96-slotowego `DailySchedule` zawierającego aktywne urządzenia, ujemny koszt netto oraz wszystkie 4 warianty `NegativePriceRecommendation`.
 
 ---
 
-### [ ] Krok B6: Testy integracyjne z PostgreSQL i Flyway (`ddl-auto: validate`)
-- [ ] **B6.1** `HouseholdProfileRepositoryIntegrationTest.java` w `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/persistence/profile/`:
+### [x] Krok B6: Testy integracyjne z PostgreSQL i Flyway (`ddl-auto: validate`)
+- [x] **B6.1** `HouseholdProfileRepositoryIntegrationTest.java` w `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/persistence/profile/`:
   - test integracyjny ze Spring Boot + Flyway + PostgreSQL (`docker compose up -d` lokalnie oraz serwis `postgres` w GitHub Actions CI):
     - weryfikuje, że Flyway wykonuje migracje `V1` i `V2`, a Hibernate przechodzi `ddl-auto: validate`,
     - testuje zapis profilu, odczyt po `id` (`Option.some`), brak profilu (`Option.none`), aktualizację istniejącego profilu (zmiana listy urządzeń i okien taryfowych G12 -> G11 bez błędów kluczy unikalnych) oraz `findAll()`.
-- [ ] **B6.2** `ScheduleRepositoryIntegrationTest.java` w `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/persistence/schedule/`:
+- [x] **B6.2** `ScheduleRepositoryIntegrationTest.java` w `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/persistence/schedule/`:
   - testuje zapis pełnego 96-slotowego `DailySchedule` z rekomendacjami cen ujemnych (powiązanego z zapisanym `HouseholdProfile`),
   - odczyt `findById` (dokładne odtworzenie 96 slotów `0..95`, podsumowania i rekomendacji),
   - filtrowanie historii `findByProfileAndDateRange(profileId, from, to)` dla kilku zapisanych dni (z pominięciem dni spoza zakresu).
-- [ ] **B6.3** Pełna weryfikacja Ścieżki B:
+- [x] **B6.3** Pełna weryfikacja Ścieżki B:
   ```bash
   docker compose up -d
   cd backend && ./mvnw test
