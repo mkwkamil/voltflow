@@ -250,16 +250,16 @@
 
 ---
 
-### [ ] Krok B6: Testy integracyjne z PostgreSQL i Flyway (`ddl-auto: validate`)
-- [ ] **B6.1** `HouseholdProfileRepositoryIntegrationTest.java` w `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/persistence/profile/`:
+### [x] Krok B6: Testy integracyjne z PostgreSQL i Flyway (`ddl-auto: validate`)
+- [x] **B6.1** `HouseholdProfileRepositoryIntegrationTest.java` w `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/persistence/profile/`:
   - test integracyjny ze Spring Boot + Flyway + PostgreSQL (`docker compose up -d` lokalnie oraz serwis `postgres` w GitHub Actions CI):
     - weryfikuje, że Flyway wykonuje migracje `V1` i `V2`, a Hibernate przechodzi `ddl-auto: validate`,
     - testuje zapis profilu, odczyt po `id` (`Option.some`), brak profilu (`Option.none`), aktualizację istniejącego profilu (zmiana listy urządzeń i okien taryfowych G12 -> G11 bez błędów kluczy unikalnych) oraz `findAll()`.
-- [ ] **B6.2** `ScheduleRepositoryIntegrationTest.java` w `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/persistence/schedule/`:
+- [x] **B6.2** `ScheduleRepositoryIntegrationTest.java` w `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/persistence/schedule/`:
   - testuje zapis pełnego 96-slotowego `DailySchedule` z rekomendacjami cen ujemnych (powiązanego z zapisanym `HouseholdProfile`),
   - odczyt `findById` (dokładne odtworzenie 96 slotów `0..95`, podsumowania i rekomendacji),
   - filtrowanie historii `findByProfileAndDateRange(profileId, from, to)` dla kilku zapisanych dni (z pominięciem dni spoza zakresu).
-- [ ] **B6.3** Pełna weryfikacja Ścieżki B:
+- [x] **B6.3** Pełna weryfikacja Ścieżki B:
   ```bash
   docker compose up -d
   cd backend && ./mvnw test
