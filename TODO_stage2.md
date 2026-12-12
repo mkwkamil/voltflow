@@ -205,11 +205,11 @@
 
 ---
 
-### [ ] Krok B2: Encje JPA, repozytorium i mapper dla `HouseholdProfile` (`pl.voltflow.infrastructure.adapter.out.persistence.profile`)
-- [ ] **B2.1** Encje JPA:
+### [x] Krok B2: Encje JPA, repozytorium i mapper dla `HouseholdProfile` (`pl.voltflow.infrastructure.adapter.out.persistence.profile`)
+- [x] **B2.1** Encje JPA:
   - `HouseholdProfileEntity.java`, `HouseholdTariffWindowEntity.java`, `HouseholdApplianceEntity.java` z relacjami `@OneToMany(mappedBy = ..., cascade = CascadeType.ALL, orphanRemoval = true)` i dokładnymi adnotacjami `@Column(precision = ..., scale = ...)` pasującymi 1:1 do `V1__create_household_profiles.sql` (nigdy nie nakładaj adnotacji JPA na rekordy z `domain`!).
-- [ ] **B2.2** `SpringDataHouseholdProfileRepository.java` (`extends JpaRepository<HouseholdProfileEntity, UUID>`).
-- [ ] **B2.3** `HouseholdProfilePersistenceMapper.java`:
+- [x] **B2.2** `SpringDataHouseholdProfileRepository.java` (`extends JpaRepository<HouseholdProfileEntity, UUID>`).
+- [x] **B2.3** `HouseholdProfilePersistenceMapper.java`:
   - dwukierunkowa konwersja `HouseholdProfile <-> HouseholdProfileEntity` (oraz pomocnicza metoda aktualizująca istniejącą encję zarządzaną przez Hibernate przy `save`, tak aby `orphanRemoval = true` czysto podmieniał okna taryfowe i urządzenia bez konfliktu `UNIQUE`),
   - poprawne mapowanie Vavr `Option<PvInstallation>`, `Option<EnergyStorage>`, `Option<EvCharger>` oraz `DistributionTariff` (`FlatTariff` vs `ZoneTariff`).
 
