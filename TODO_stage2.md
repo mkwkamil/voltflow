@@ -215,11 +215,11 @@
 
 ---
 
-### [ ] Krok B3: Adapter `JpaHouseholdProfileRepositoryAdapter` + testy jednostkowe mappera
-- [ ] **B3.1** `JpaHouseholdProfileRepositoryAdapter.java` implementujący `HouseholdProfileRepositoryPort`:
+### [x] Krok B3: Adapter `JpaHouseholdProfileRepositoryAdapter` + testy jednostkowe mappera
+- [x] **B3.1** `JpaHouseholdProfileRepositoryAdapter.java` implementujący `HouseholdProfileRepositoryPort`:
   - metody `save(HouseholdProfile)`, `findById(UUID)`, `findAll()`,
   - używa `@Transactional` (w warstwie `infrastructure` jest to w 100% dozwolone i wskazane!) oraz Vavr `Try`, mapując błędy bazy danych na `Either.left(new DomainError.ExternalDataError("POSTGRESQL", ...))`, a brak rekordu w `findById` na `Either.right(Option.none())`.
-- [ ] **B3.2** Szybki test jednostkowy `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/persistence/profile/HouseholdProfilePersistenceMapperTest.java` (bez bazy danych):
+- [x] **B3.2** Szybki test jednostkowy `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/persistence/profile/HouseholdProfilePersistenceMapperTest.java` (bez bazy danych):
   - round-trip `Domain -> Entity -> Domain` dla pełnego profilu (PV + magazyn + EV + 2 urządzenia + taryfa strefowa G12),
   - round-trip dla minimalnego profilu (`Option.none()` dla PV/magazynu/EV, pusta lista urządzeń, taryfa płaska G11).
 
