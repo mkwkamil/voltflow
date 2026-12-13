@@ -8,3 +8,23 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+
+voltflow:
+  external:
+    connect-timeout: 3s
+    read-timeout: 5s
+    pse:
+      base-url: ${VOLTFLOW_PSE_BASE_URL:https://api.raporty.pse.pl}
+    open-meteo:
+      base-url: ${VOLTFLOW_OPEN_METEO_BASE_URL:https://api.open-meteo.com}
+    nbp:
+      base-url: ${VOLTFLOW_NBP_BASE_URL:https://api.nbp.pl}
+    resilience:
+      retry:
+        max-attempts: 3
+        wait-duration: 200ms
+      circuit-breaker:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s

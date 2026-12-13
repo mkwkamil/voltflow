@@ -48,8 +48,8 @@
 
 ---
 
-### [ ] Krok A1: Konfiguracja `ExternalApisProperties` i wspólny wykonawca Resilience4j (`pl.voltflow.infrastructure.adapter.out.external.common`)
-- [ ] **A1.1** Konfiguracja w `backend/src/main/resources/application.yml` + porządek z duplikatem:
+### [x] Krok A1: Konfiguracja `ExternalApisProperties` i wspólny wykonawca Resilience4j (`pl.voltflow.infrastructure.adapter.out.external.common`)
+- [x] **A1.1** Konfiguracja w `backend/src/main/resources/application.yml` + porządek z duplikatem:
   - usuń pusty/duplikujący plik `backend/src/main/resources/application.yaml` (pozostawiając `application.yml`),
   - dopisz w `application.yml` sekcję `voltflow.external`:
     - `pse.base-url: https://api.raporty.pse.pl`
@@ -57,13 +57,13 @@
     - `nbp.base-url: https://api.nbp.pl`
     - `connect-timeout: 3s`, `read-timeout: 5s`
     - parametry `resilience.retry` (`max-attempts: 3`, `wait-duration: 200ms`) oraz `resilience.circuit-breaker` (`sliding-window-size: 10`, `minimum-number-of-calls: 5`, `failure-rate-threshold: 50`, `wait-duration-in-open-state: 10s`).
-- [ ] **A1.2** `ExternalApisProperties.java` w `pl.voltflow.infrastructure.adapter.out.external.common`:
+- [x] **A1.2** `ExternalApisProperties.java` w `pl.voltflow.infrastructure.adapter.out.external.common`:
   - rekord/klasa `@ConfigurationProperties(prefix = "voltflow.external")` z sensownymi wartościami domyślnymi dla URL-i, timeoutów oraz parametrów `Retry` i `CircuitBreaker` (łatwe do nadpisania portem WireMocka w testach).
-- [ ] **A1.3** `ResilientCallExecutor.java` w `pl.voltflow.infrastructure.adapter.out.external.common`:
+- [x] **A1.3** `ResilientCallExecutor.java` w `pl.voltflow.infrastructure.adapter.out.external.common`:
   - komponent opakowujący wywołania zewnętrzne w Resilience4j `CircuitBreaker` + `Retry` (osobne nazwane instancje `"pse"`, `"open-meteo"`, `"nbp"` z rejestrów) oraz Vavr `Try` -> `Either<DomainError, T>`,
   - ponawia (`Retry`) błędy sieciowe/timeouty i błędy serwera HTTP `5xx`, ale **nie ponawia** błędów klienckich `4xx` (np. `404` w NBP),
   - wszystkie nieobsłużone błędy połączenia, wyczerpane próby `Retry` oraz otwarty obwód (`CallNotPermittedException`) mapuje na `Either.left(new DomainError.ExternalDataError(source, message))`.
-- [ ] **A1.4** Test jednostkowy `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/external/common/ResilientCallExecutorTest.java`:
+- [x] **A1.4** Test jednostkowy `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/external/common/ResilientCallExecutorTest.java`:
   - weryfikacja ponowienia (`Retry`) przy przejściowej awarii (np. 2 rzuty wyjątku sieciowego/5xx, 3. wywołanie zwraca sukces),
   - brak ponawiania dla błędu klienckiego `4xx`,
   - otwarcie `CircuitBreaker` po serii błędów i natychmiastowe zwracanie `Either.left(ExternalDataError)` bez wywoływania dostawcy.
@@ -71,17 +71,17 @@
 
 ---
 
-### [ ] Krok A2: Klient NBP (XML) + weekendowy fallback `404` (`pl.voltflow.infrastructure.adapter.out.external.nbp` -> `ExchangeRatePort`)
-- [ ] **A2.1** `NbpXmlParser.java`:
+### [x] Krok A2: Klient NBP (XML) + weekendowy fallback `404` (`pl.voltflow.infrastructure.adapter.out.external.nbp` -> `ExchangeRatePort`)
+- [x] **A2.1** `NbpXmlParser.java`:
   - bezpieczny parser XML oparty na standardowym `javax.xml.parsers.DocumentBuilderFactory` z **włączoną ochroną przed XXE** (`FEATURE_SECURE_PROCESSING`, `disallow-doctype-decl = true`, wyłączone external entities),
   - parsuje odpowiedź Tabeli A NBP (`<ExchangeRatesSeries><Rates><Rate><EffectiveDate>YYYY-MM-DD</EffectiveDate><Mid>4.3125</Mid></Rate></Rates></ExchangeRatesSeries>`),
   - zwraca `Either<DomainError, ExchangeRate>` przez `ExchangeRate.eurToPln(mid, effectiveDate)` (błędny/pusty XML -> `Either.left(new DomainError.ExternalDataError("NBP", ...))`).
-- [ ] **A2.2** `NbpExchangeRateAdapter.java` implementujący `ExchangeRatePort`:
+- [x] **A2.2** `NbpExchangeRateAdapter.java` implementujący `ExchangeRatePort`:
   - używa Spring `RestClient` + `ResilientCallExecutor` (instancja `"nbp"`),
   - dla `fetchEurToPlnRate(LocalDate date)`:
     1. odpytuje `GET /api/exchangerates/rates/a/eur/{date}/?format=xml`,
     2. **kluczowy przypadek brzegowy:** NBP nie publikuje tabel w weekendy i święta (oraz dla daty jutrzejszej / przed południem) i zwraca `404 Not Found` — w przypadku `404` adapter automatycznie wykonuje fallback na `GET /api/exchangerates/rates/a/eur/last/1/?format=xml` i zwraca ostatni opublikowany kurs z jego rzeczywistą `effectiveDate` z XML-a!
-- [ ] **A2.3** Testy WireMock `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/external/nbp/NbpExchangeRateAdapterWireMockTest.java`:
+- [x] **A2.3** Testy WireMock `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/external/nbp/NbpExchangeRateAdapterWireMockTest.java`:
   - dzień roboczy `200 OK` -> poprawny `ExchangeRate` (`EUR -> PLN`, pełna precyzja 4 miejsc np. `4.3125`),
   - weekend / przyszła data: `404 Not Found` na `/rates/a/eur/2026-06-14/?format=xml` -> automatyczny fallback na `/rates/a/eur/last/1/?format=xml` -> `200 OK` z piątkową `effectiveDate` (`2026-06-12`),
   - przejściowy `500 Internal Server Error` -> `Retry` -> `200 OK`,
@@ -89,33 +89,33 @@
 
 ---
 
-### [ ] Krok A3: Klient Open-Meteo (JSON, granulacja 15-min) (`pl.voltflow.infrastructure.adapter.out.external.openmeteo` -> `SolarForecastPort`)
-- [ ] **A3.1** `OpenMeteoForecastResponse.java`:
+### [x] Krok A3: Klient Open-Meteo (JSON, granulacja 15-min) (`pl.voltflow.infrastructure.adapter.out.external.openmeteo` -> `SolarForecastPort`)
+- [x] **A3.1** `OpenMeteoForecastResponse.java`:
   - niemutowalne rekordy DTO (`@JsonIgnoreProperties(ignoreUnknown = true)`) dla struktury JSON odpowiedzi `/v1/forecast`, sekcja `minutely_15` (`List<String> time`, `List<BigDecimal> global_tilted_irradiance`, `List<BigDecimal> shortwave_radiation`).
-- [ ] **A3.2** `OpenMeteoSolarForecastAdapter.java` implementujący `SolarForecastPort`:
+- [x] **A3.2** `OpenMeteoSolarForecastAdapter.java` implementujący `SolarForecastPort`:
   - waliduje argumenty nie-null (`location`, `pvInstallation`, `date`),
   - przelicza azymut z konwencji domenowej (`0..360°`, gdzie `180° = południe`, `90° = wschód`, `270° = zachód`) na konwencję Open-Meteo (`-180..180°`, gdzie `0° = południe`, `-90° = wschód`, `+90° = zachód`): `openMeteoAzimuth = pvInstallation.azimuthDegrees() - 180`,
   - wywołuje `GET /v1/forecast` z parametrami: `latitude`, `longitude`, `minutely_15=global_tilted_irradiance,shortwave_radiation`, `tilt={tiltDegrees}`, `azimuth={openMeteoAzimuth}`, `start_date={date}`, `end_date={date}`, `timezone=Europe/Warsaw`,
   - jeśli `global_tilted_irradiance` zawiera komplet wartości, mapuje na `SolarIrradianceSlot` z `IrradianceType.GLOBAL_TILTED`; w przeciwnym razie robi fallback na `shortwave_radiation` z `IrradianceType.HORIZONTAL` (wartości `< 0` docina do `0`),
   - normalizuje wynik do dokładnie **96 slotów** o indeksach `0..95` dla zadanej `date`.
-- [ ] **A3.3** Testy WireMock `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/external/openmeteo/OpenMeteoSolarForecastAdapterWireMockTest.java`:
+- [x] **A3.3** Testy WireMock `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/external/openmeteo/OpenMeteoSolarForecastAdapterWireMockTest.java`:
   - pełne 96 slotów `global_tilted_irradiance` (`IrradianceType.GLOBAL_TILTED`) + asercja WireMock na query params (w tym konwersję azymutu `180 -> 0` oraz `90 -> -90`),
   - fallback na `shortwave_radiation` (`IrradianceType.HORIZONTAL`), gdy `global_tilted_irradiance` jest `null`/nieobecne,
   - błąd `503 Service Unavailable` + `Retry`, pusty/uszkodzony JSON -> `Either.left(ExternalDataError("OPEN_METEO", ...))`.
 
 ---
 
-### [ ] Krok A4: Klient PSE (JSON: RCE 15-min + Kompas Energetyczny) (`pl.voltflow.infrastructure.adapter.out.external.pse` -> `EnergyMarketPort`)
-- [ ] **A4.1** Rekordy DTO odpowiedzi PSE API v2 (`@JsonIgnoreProperties(ignoreUnknown = true)`):
+### [x] Krok A4: Klient PSE (JSON: RCE 15-min + Kompas Energetyczny) (`pl.voltflow.infrastructure.adapter.out.external.pse` -> `EnergyMarketPort`)
+- [x] **A4.1** Rekordy DTO odpowiedzi PSE API v2 (`@JsonIgnoreProperties(ignoreUnknown = true)`):
   - wrapper kolekcji `{"value": [...]}` dla:
     - `/api/rce-pln` (pola m.in. `rce_pln` jako `BigDecimal` w `PLN/MWh` — obsługuje wartości ujemne, `business_date`, znacznik czasu/okresu `dtime` / `udtczas` / `period`),
     - `/api/pdgsz` (Kompas Energetyczny — godzinowy kod `usage_fcst`: `0 -> RECOMMENDED_USE`, `1 -> NORMAL`, `2 -> SAVING_RECOMMENDED`, `3 -> SAVING_REQUIRED` oraz godzina/znacznik czasu).
-- [ ] **A4.2** `PseEnergyMarketAdapter.java` implementujący `EnergyMarketPort`:
+- [x] **A4.2** `PseEnergyMarketAdapter.java` implementujący `EnergyMarketPort`:
   - pobiera ceny RCE dla `business_date eq 'YYYY-MM-DD'` oraz statusy Kompasu Energetycznego `/api/pdgsz` dla tej samej daty,
   - rozwija godzinowe statusy Kompasu na 4 odpowiadające im kwadranse (`hour * 4 .. hour * 4 + 3`),
   - **graceful degradation dla Kompasu:** jeśli endpoint `/api/pdgsz` zwróci błąd, `404` lub pustą listę `value` (np. PSE jeszcze nie opublikowało Kompasu na kolejny dzień), a ceny RCE są dostępne — przypisuje brakującym slotom bezpieczny status `GridLoadStatus.NORMAL`, zamiast blokować całą optymalizację; natomiast awaria `/api/rce-pln` lub pusta lista cen zwraca `Either.left(ExternalDataError("PSE", ...))`,
   - **normalizacja DST do 96 slotów:** jeśli dla doby zmiany czasu PSE zwróci 92 sloty (powielenie brakujących 4 slotów z sąsiedniej godziny) lub 100 slotów (przycięcie do 96), adapter normalizuje wyjście tak, aby domena zawsze otrzymała dokładnie 96 obiektów `EnergyPriceSlot` o indeksach `0..95`.
-- [ ] **A4.3** Testy WireMock `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/external/pse/PseEnergyMarketAdapterWireMockTest.java`:
+- [x] **A4.3** Testy WireMock `backend/src/test/java/pl/voltflow/infrastructure/adapter/out/external/pse/PseEnergyMarketAdapterWireMockTest.java`:
   - pełne 96 slotów RCE (w tym ujemne ceny RCE!) połączone z 24 godzinami Kompasu Energetycznego (`0..3`),
   - fallback statusu sieci do `GridLoadStatus.NORMAL`, gdy `/api/pdgsz` zwraca `500` lub pustą listę `{"value": []}`,
   - normalizacja dób 92-slotowej i 100-slotowej (DST) do dokładnie 96 slotów `0..95`,
@@ -123,11 +123,11 @@
 
 ---
 
-### [ ] Krok A5: Konfiguracja Springa (`ExternalApisConfig`) i finalizacja `feature/external-apis`
-- [ ] **A5.1** `ExternalApisConfig.java` w `pl.voltflow.infrastructure.config`:
+### [x] Krok A5: Konfiguracja Springa (`ExternalApisConfig`) i finalizacja `feature/external-apis`
+- [x] **A5.1** `ExternalApisConfig.java` w `pl.voltflow.infrastructure.config`:
   - `@Configuration`, `@EnableConfigurationProperties(ExternalApisProperties.class)`,
   - rejestruje `CircuitBreakerRegistry`, `RetryRegistry`, `ResilientCallExecutor`, skonfigurowane z timeoutami instancje `RestClient` oraz beany portów: `ExchangeRatePort`, `SolarForecastPort`, `EnergyMarketPort`.
-- [ ] **A5.2** Porządki i pełna weryfikacja Ścieżki A:
+- [x] **A5.2** Porządki i pełna weryfikacja Ścieżki A:
   - usuń `backend/src/main/java/pl/voltflow/infrastructure/adapter/out/external/.gitkeep`,
   - uruchom wszystkie testy domenowe i zewnętrznych API:
     ```bash
