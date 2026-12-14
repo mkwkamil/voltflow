@@ -173,9 +173,9 @@
 
 ---
 
-### [ ] Krok B6: Finalizacja `feature/rest-api` i pełna weryfikacja
-- [ ] **B6.1** Usuń `backend/src/main/java/pl/voltflow/infrastructure/adapter/in/web/.gitkeep`.
-- [ ] **B6.2** Uruchom pełny zestaw testów:
+### [x] Krok B6: Finalizacja `feature/rest-api` i pełna weryfikacja
+- [x] **B6.1** Usuń `backend/src/main/java/pl/voltflow/infrastructure/adapter/in/web/.gitkeep`.
+- [x] **B6.2** Uruchom pełny zestaw testów:
   ```bash
   cd backend && ./mvnw test -Dtest="pl.voltflow.domain.**,pl.voltflow.infrastructure.adapter.in.web.**,pl.voltflow.infrastructure.adapter.out.export.**"
   ```
