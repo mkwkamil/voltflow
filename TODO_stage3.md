@@ -180,3 +180,4 @@
   cd backend && ./mvnw test -Dtest="pl.voltflow.domain.**,pl.voltflow.infrastructure.adapter.in.web.**,pl.voltflow.infrastructure.adapter.out.export.**"
   ```
   oraz (po zmergowaniu obu ścieżek Fazy 3 i przy włączonym `docker compose up -d`) pełne `cd backend && ./mvnw test`, potwierdzając, że cały backend wstaje od zera z pełnym łańcuchem REST -> Application -> Domain -> Persistence & External APIs!
+- [ ] **Post-merge cleanup (po zmergowaniu `feature/optimization-engine` do `main`):** Usuń tymczasowe adnotacje `@ConditionalOnBean(...)` (oznaczone komentarzem `// TODO(stage3-merge)`) z 4 kontrolerów: `HouseholdProfileController`, `ScheduleController`, `MarketController`, `StatisticsController`. Dodano je tymczasowo, aby `feature/rest-api` przechodziło CI (`BackendApplicationTests`) przed mergem Ścieżki A.

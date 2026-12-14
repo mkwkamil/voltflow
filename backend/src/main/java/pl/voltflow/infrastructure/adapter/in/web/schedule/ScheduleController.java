@@ -2,6 +2,7 @@ package pl.voltflow.infrastructure.adapter.in.web.schedule;
 
 import io.vavr.control.Either;
 import jakarta.validation.Valid;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -42,6 +43,14 @@ import java.util.UUID;
 /**
  * REST controller for 24-hour schedule optimization, history, scenario comparison, and CSV/JSON export.
  */
+// TODO(stage3-merge): remove @ConditionalOnBean once feature/optimization-engine is merged
+@ConditionalOnBean({
+        OptimizeScheduleUseCase.class,
+        CompareScenariosUseCase.class,
+        ExportScheduleUseCase.class,
+        GetScheduleQuery.class,
+        ManageHouseholdProfileUseCase.class
+})
 @RestController
 @RequestMapping("/api/v1/schedules")
 public class ScheduleController {

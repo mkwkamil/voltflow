@@ -2,13 +2,11 @@ package pl.voltflow.infrastructure.adapter.in.web.profile;
 
 import io.vavr.control.Either;
 import io.vavr.control.Option;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import pl.voltflow.domain.model.common.DomainError;
 import pl.voltflow.domain.model.common.GeoLocation;
 import pl.voltflow.domain.model.household.Appliance;
@@ -29,6 +27,7 @@ import java.util.UUID;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -39,15 +38,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = HouseholdProfileController.class)
-@Import(GlobalExceptionHandler.class)
 class HouseholdProfileControllerTest {
 
-    @Autowired
     private MockMvc mockMvc;
-
-    @MockitoBean
     private ManageHouseholdProfileUseCase profileUseCase;
+
+    @BeforeEach
+    void setUp() {
+        profileUseCase = mock(ManageHouseholdProfileUseCase.class);
+        mockMvc = MockMvcBuilders.standaloneSetup(new HouseholdProfileController(profileUseCase))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+    }
 
     @Test
     void listReturnsAllProfiles() throws Exception {

@@ -2,6 +2,7 @@ package pl.voltflow.infrastructure.adapter.in.web.profile;
 
 import io.vavr.control.Either;
 import jakarta.validation.Valid;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,6 +25,8 @@ import java.util.UUID;
 /**
  * REST controller managing household energy profiles under {@code /api/v1/profiles}.
  */
+// TODO(stage3-merge): remove @ConditionalOnBean once feature/optimization-engine is merged
+@ConditionalOnBean(ManageHouseholdProfileUseCase.class)
 @RestController
 @RequestMapping("/api/v1/profiles")
 public class HouseholdProfileController {

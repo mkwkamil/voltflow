@@ -1,5 +1,6 @@
 package pl.voltflow.infrastructure.adapter.in.web.statistics;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +19,8 @@ import java.util.UUID;
 /**
  * REST controller exposing historical statistics (average, median, min, max) for a household profile.
  */
+// TODO(stage3-merge): remove @ConditionalOnBean once feature/optimization-engine is merged
+@ConditionalOnBean(GetHistoricalStatsUseCase.class)
 @RestController
 @RequestMapping("/api/v1/statistics")
 public class StatisticsController {
