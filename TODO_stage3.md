@@ -164,12 +164,12 @@
 
 ---
 
-### [ ] Krok B5: Kontroler rynku energii i statystyk (`MarketController` & `StatisticsController`)
-- [ ] **B5.1** `MarketController.java`:
+### [x] Krok B5: Kontroler rynku energii i statystyk (`MarketController` & `StatisticsController`)
+- [x] **B5.1** `MarketController.java`:
   - `GET /api/v1/market/prices?date=YYYY-MM-DD` (opcjonalnie `&profileId=...`, z domyślną taryfą G11 i VAT 23% gdy brak `profileId`) -> wywołuje `GetMarketPricesQuery` (`200 OK`).
-- [ ] **B5.2** `StatisticsController.java`:
+- [x] **B5.2** `StatisticsController.java`:
   - `GET /api/v1/statistics?profileId=...&from=YYYY-MM-DD&to=YYYY-MM-DD` -> wywołuje `GetHistoricalStatsUseCase` (`200 OK`, pusta historia -> `422 ProblemDetail`).
-- [ ] **B5.3** Testy MockMvc `MarketAndStatisticsControllerTest.java`.
+- [x] **B5.3** Testy MockMvc `MarketAndStatisticsControllerTest.java`.
 
 ---
 
