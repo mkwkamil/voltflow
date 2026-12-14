@@ -152,15 +152,15 @@
 
 ---
 
-### [ ] Krok B4: Kontroler harmonogramów, porównywarki i eksportu (`ScheduleController` — `/api/v1/schedules`)
-- [ ] **B4.1** DTO request/response (`OptimizeScheduleRequest`, `CompareScenariosRequest` — w tym wygodny tryb porównania „profil z magazynem vs bez magazynu” lub 2 tryby, `DailyScheduleResponse`, `ScenarioComparisonResponse`) + `ScheduleWebMapper`.
-- [ ] **B4.2** `ScheduleController.java`:
+### [x] Krok B4: Kontroler harmonogramów, porównywarki i eksportu (`ScheduleController` — `/api/v1/schedules`)
+- [x] **B4.1** DTO request/response (`OptimizeScheduleRequest`, `CompareScenariosRequest` — w tym wygodny tryb porównania „profil z magazynem vs bez magazynu” lub 2 tryby, `DailyScheduleResponse`, `ScenarioComparisonResponse`) + `ScheduleWebMapper`.
+- [x] **B4.2** `ScheduleController.java`:
   - `POST /api/v1/schedules/optimize` -> wywołuje `OptimizeScheduleUseCase` (`201 Created`)
   - `GET /api/v1/schedules/{id}` -> wywołuje `GetScheduleQuery.findById` (`200 OK` / `404`)
   - `GET /api/v1/schedules?profileId=&from=&to=` -> wywołuje `GetScheduleQuery.findByProfileAndDateRange` (`200 OK`)
   - `POST /api/v1/schedules/compare` -> wywołuje `CompareScenariosUseCase` (`200 OK`)
   - `GET /api/v1/schedules/{id}/export?format=CSV|JSON` -> wywołuje `ExportScheduleUseCase` (`200 OK`, nagłówek `Content-Disposition: attachment; filename="..."` oraz odpowiedni `Content-Type`).
-- [ ] **B4.3** Testy MockMvc `ScheduleControllerTest.java` (optymalizacja, odczyt, historia, porównywarka, pobieranie pliku CSV/JSON z weryfikacją nagłówków, mapowanie błędów domenowych na `ProblemDetail`).
+- [x] **B4.3** Testy MockMvc `ScheduleControllerTest.java` (optymalizacja, odczyt, historia, porównywarka, pobieranie pliku CSV/JSON z weryfikacją nagłówków, mapowanie błędów domenowych na `ProblemDetail`).
 
 ---
 
