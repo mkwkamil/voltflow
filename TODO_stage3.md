@@ -54,8 +54,8 @@
 
 ---
 
-### [ ] Krok A2: Silnik optymalizacji 24h — `ScheduleOptimizer` (`pl.voltflow.application.usecase`)
-- [ ] **A2.1** `ScheduleOptimizer.java` (czysta, deterministyczna, bezstanowa klasa w `pl.voltflow.application.usecase`):
+### [x] Krok A2: Silnik optymalizacji 24h — `ScheduleOptimizer` (`pl.voltflow.application.usecase`)
+- [x] **A2.1** `ScheduleOptimizer.java` (czysta, deterministyczna, bezstanowa klasa w `pl.voltflow.application.usecase`):
   - wejście: `HouseholdProfile profile`, `LocalDate date`, `OptimizationMode mode`, `List<CalculatedPriceSlot> priceSlots` (96), `List<PvProductionSlot> pvSlots` (96, lub 96 zer gdy brak PV), `ExchangeRate exchangeRate`, `List<NegativePriceRecommendation> recommendations`,
   - realizuje 3 etapy planowania dla każdego z 3 trybów:
     1. **Nieprzerywalne urządzenia (`Appliance`):** wyszukuje optymalny ciągły blok `durationSlots` w oknie `[earliestStartSlot, latestEndSlot]` (wg funkcji kosztu wybranego trybu: najniższy koszt krańcowy netto dla `LOWEST_COST`, maksymalne pokrycie nadwyżką PV dla `MAX_SELF_CONSUMPTION`, minimalizacja nakładania na godziny szczytu `SAVING_REQUIRED`/`SAVING_RECOMMENDED` i preferencja `RECOMMENDED_USE` dla `GRID_RELIEF`).
@@ -65,7 +65,7 @@
        - `MAX_SELF_CONSUMPTION`: maksymalnie ładuje z nadwyżek PV i rozładowuje przy każdym deficycie (brak arbitrażu z sieci),
        - `GRID_RELIEF`: ładuje z PV lub poza szczytem (`RECOMMENDED_USE`/`NORMAL`) i rozładowuje w godzinach szczytu (`SAVING_REQUIRED` / `SAVING_RECOMMENDED`), zbijając `peakHoursImportKwh`.
   - dla każdego slotu wylicza ścisły bilans energetyczny (`gridImport`, `gridExport`) oraz koszty `importCostPln`, `exportRevenuePln`, `netCostPln`, `netCostEur` (net-billing z `CalculatedPriceSlot`), budując pełny `DailySchedule.of(...)`.
-- [ ] **A2.2** Testy jednostkowe `backend/src/test/java/pl/voltflow/application/usecase/ScheduleOptimizerTest.java`:
+- [x] **A2.2** Testy jednostkowe `backend/src/test/java/pl/voltflow/application/usecase/ScheduleOptimizerTest.java`:
   - weryfikacja bilansu energetycznego w każdym z 96 slotów i ograniczeń SoC baterii (`minSoc <= soc <= maxSoc`),
   - sprawdzenie ciągłości pracy `Appliance` i pełnego naładowania `EvCharger == targetEnergyKwh`,
   - porównanie 3 trybów na tym samym dniu:
