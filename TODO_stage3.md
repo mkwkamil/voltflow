@@ -41,15 +41,15 @@
 
 # ŚCIEŻKA A — Branch `feature/optimization-engine`
 
-### [ ] Krok A1: Dwa lekkie porty zapytań (`GetScheduleQuery`, `GetMarketPricesQuery`) + `ApplicationArchitectureTest`
-- [ ] **A1.1** Dodaj w `pl.voltflow.domain.port.in` (czysta Java 21 + Vavr, bez Springa):
+### [x] Krok A1: Dwa lekkie porty zapytań (`GetScheduleQuery`, `GetMarketPricesQuery`) + `ApplicationArchitectureTest`
+- [x] **A1.1** Dodaj w `pl.voltflow.domain.port.in` (czysta Java 21 + Vavr, bez Springa):
   - `GetScheduleQuery.java`:
     - `Either<DomainError, Option<DailySchedule>> findById(UUID scheduleId);`
     - `Either<DomainError, List<DailySchedule>> findByProfileAndDateRange(UUID householdProfileId, LocalDate from, LocalDate to);`
   - `GetMarketPricesQuery.java`:
     - rekord wynikowy `MarketPricesView(LocalDate date, ExchangeRate exchangeRate, List<CalculatedPriceSlot> slots, List<NegativePriceWindow> negativePriceWindows)`
     - `Either<DomainError, MarketPricesView> getDailyPrices(LocalDate date, DistributionTariff tariff, VatRate vatRate);`
-- [ ] **A1.2** `backend/src/test/java/pl/voltflow/application/ApplicationArchitectureTest.java`:
+- [x] **A1.2** `backend/src/test/java/pl/voltflow/application/ApplicationArchitectureTest.java`:
   - skanuje `src/main/java/pl/voltflow/application` (analogicznie do `DomainArchitectureTest`) i weryfikuje zero importów z `org.springframework.`, `jakarta.persistence.`, `com.fasterxml.jackson.`, `jakarta.validation.`.
 
 ---
