@@ -43,15 +43,15 @@ Aby dwie osoby mogły pracować równolegle bez konfliktów w plikach:
 
 ## Krok 0: Fundament Frontendu (`feature/frontend-foundation`)
 
-### [ ] Krok 0.1: Typy TypeScript i klient API (`src/api/`)
-- [ ] **0.1.1** `frontend/src/api/types.ts` — pełne interfejsy TS zgodne 1:1 z DTO backendu:
+### [x] Krok 0.1: Typy TypeScript i klient API (`src/api/`)
+- [x] **0.1.1** `frontend/src/api/types.ts` — pełne interfejsy TS zgodne 1:1 z DTO backendu:
   - `HouseholdProfile`, `SaveProfileRequest`, `GeoLocation`, `PvInstallation`, `EnergyStorage`, `EvCharger`, `Appliance`, `DistributionTariff`, `TariffWindow`
   - `OptimizationMode`, `GridLoadStatus`, `DailySchedule`, `ScheduledSlot`, `NegativePriceRecommendation`, `OptimizeScheduleRequest`
   - `CompareScenariosRequest`, `ScenarioComparison`
   - `MarketPricesResponse`, `PriceSlot`, `NegativePriceWindow`
   - `HistoricalStatistics`, `MetricStats`
   - `ProblemDetail` (RFC 7807)
-- [ ] **0.1.2** `frontend/src/api/client.ts` — klient HTTP na bazie `fetch`:
+- [x] **0.1.2** `frontend/src/api/client.ts` — klient HTTP na bazie `fetch`:
   - bazowy URL z `import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'`,
   - typowana klasa błędu `ApiError` parsująca `ProblemDetail`,
   - funkcje dla wszystkich 9 endpointów + helper `downloadScheduleExport(scheduleId, format)` pobierający plik z nagłówka `Content-Disposition`.
