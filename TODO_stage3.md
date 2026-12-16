@@ -76,12 +76,12 @@
 
 ---
 
-### [ ] Krok A3: `OptimizeScheduleService` i `CompareScenariosService` (`pl.voltflow.application.usecase`)
-- [ ] **A3.1** `OptimizeScheduleService.java` implementujący `OptimizeScheduleUseCase`:
+### [x] Krok A3: `OptimizeScheduleService` i `CompareScenariosService` (`pl.voltflow.application.usecase`)
+- [x] **A3.1** `OptimizeScheduleService.java` implementujący `OptimizeScheduleUseCase`:
   - orkiestruje: `HouseholdProfileRepositoryPort.findById` (brak -> `NotFoundError`) -> `EnergyMarketPort.fetchDailyPrices` -> `ExchangeRatePort.fetchEurToPlnRate` -> opcjonalnie `SolarForecastPort.fetchDailyIrradiance` + `PvProductionCalculator` (gdy brak PV -> 96 slotów `0 kWh`) -> `EnergyPriceCalculator` -> `NegativePriceAdvisor` -> `ScheduleOptimizer` -> `ScheduleRepositoryPort.save`.
-- [ ] **A3.2** `CompareScenariosService.java` implementujący `CompareScenariosUseCase`:
+- [x] **A3.2** `CompareScenariosService.java` implementujący `CompareScenariosUseCase`:
   - pobiera dane rynkowe i kurs EUR/PLN **raz** dla `command.date()`, uruchamia `ScheduleOptimizer` dla obu wariantów (`baseline` i `alternative` — bez zapisywania w bazie danych!) i zwraca wynik z `ScenarioComparator.compare(...)`.
-- [ ] **A3.3** Testy jednostkowe `OptimizeScheduleServiceTest.java` i `CompareScenariosServiceTest.java` (lekkie stuby portów w pamięci — bez Springa i bez bazy, weryfikujące happy path, brak profilu `NotFoundError`, propagację błędu `ExternalDataError` z PSE/NBP/Open-Meteo oraz porównanie „bez magazynu vs z magazynem”).
+- [x] **A3.3** Testy jednostkowe `OptimizeScheduleServiceTest.java` i `CompareScenariosServiceTest.java` (lekkie stuby portów w pamięci — bez Springa i bez bazy, weryfikujące happy path, brak profilu `NotFoundError`, propagację błędu `ExternalDataError` z PSE/NBP/Open-Meteo oraz porównanie „bez magazynu vs z magazynem”).
 
 ---
 
