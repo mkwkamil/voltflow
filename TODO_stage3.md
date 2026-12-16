@@ -41,21 +41,21 @@
 
 # ŚCIEŻKA A — Branch `feature/optimization-engine`
 
-### [ ] Krok A1: Dwa lekkie porty zapytań (`GetScheduleQuery`, `GetMarketPricesQuery`) + `ApplicationArchitectureTest`
-- [ ] **A1.1** Dodaj w `pl.voltflow.domain.port.in` (czysta Java 21 + Vavr, bez Springa):
+### [x] Krok A1: Dwa lekkie porty zapytań (`GetScheduleQuery`, `GetMarketPricesQuery`) + `ApplicationArchitectureTest`
+- [x] **A1.1** Dodaj w `pl.voltflow.domain.port.in` (czysta Java 21 + Vavr, bez Springa):
   - `GetScheduleQuery.java`:
     - `Either<DomainError, Option<DailySchedule>> findById(UUID scheduleId);`
     - `Either<DomainError, List<DailySchedule>> findByProfileAndDateRange(UUID householdProfileId, LocalDate from, LocalDate to);`
   - `GetMarketPricesQuery.java`:
     - rekord wynikowy `MarketPricesView(LocalDate date, ExchangeRate exchangeRate, List<CalculatedPriceSlot> slots, List<NegativePriceWindow> negativePriceWindows)`
     - `Either<DomainError, MarketPricesView> getDailyPrices(LocalDate date, DistributionTariff tariff, VatRate vatRate);`
-- [ ] **A1.2** `backend/src/test/java/pl/voltflow/application/ApplicationArchitectureTest.java`:
+- [x] **A1.2** `backend/src/test/java/pl/voltflow/application/ApplicationArchitectureTest.java`:
   - skanuje `src/main/java/pl/voltflow/application` (analogicznie do `DomainArchitectureTest`) i weryfikuje zero importów z `org.springframework.`, `jakarta.persistence.`, `com.fasterxml.jackson.`, `jakarta.validation.`.
 
 ---
 
-### [ ] Krok A2: Silnik optymalizacji 24h — `ScheduleOptimizer` (`pl.voltflow.application.usecase`)
-- [ ] **A2.1** `ScheduleOptimizer.java` (czysta, deterministyczna, bezstanowa klasa w `pl.voltflow.application.usecase`):
+### [x] Krok A2: Silnik optymalizacji 24h — `ScheduleOptimizer` (`pl.voltflow.application.usecase`)
+- [x] **A2.1** `ScheduleOptimizer.java` (czysta, deterministyczna, bezstanowa klasa w `pl.voltflow.application.usecase`):
   - wejście: `HouseholdProfile profile`, `LocalDate date`, `OptimizationMode mode`, `List<CalculatedPriceSlot> priceSlots` (96), `List<PvProductionSlot> pvSlots` (96, lub 96 zer gdy brak PV), `ExchangeRate exchangeRate`, `List<NegativePriceRecommendation> recommendations`,
   - realizuje 3 etapy planowania dla każdego z 3 trybów:
     1. **Nieprzerywalne urządzenia (`Appliance`):** wyszukuje optymalny ciągły blok `durationSlots` w oknie `[earliestStartSlot, latestEndSlot]` (wg funkcji kosztu wybranego trybu: najniższy koszt krańcowy netto dla `LOWEST_COST`, maksymalne pokrycie nadwyżką PV dla `MAX_SELF_CONSUMPTION`, minimalizacja nakładania na godziny szczytu `SAVING_REQUIRED`/`SAVING_RECOMMENDED` i preferencja `RECOMMENDED_USE` dla `GRID_RELIEF`).
@@ -65,7 +65,7 @@
        - `MAX_SELF_CONSUMPTION`: maksymalnie ładuje z nadwyżek PV i rozładowuje przy każdym deficycie (brak arbitrażu z sieci),
        - `GRID_RELIEF`: ładuje z PV lub poza szczytem (`RECOMMENDED_USE`/`NORMAL`) i rozładowuje w godzinach szczytu (`SAVING_REQUIRED` / `SAVING_RECOMMENDED`), zbijając `peakHoursImportKwh`.
   - dla każdego slotu wylicza ścisły bilans energetyczny (`gridImport`, `gridExport`) oraz koszty `importCostPln`, `exportRevenuePln`, `netCostPln`, `netCostEur` (net-billing z `CalculatedPriceSlot`), budując pełny `DailySchedule.of(...)`.
-- [ ] **A2.2** Testy jednostkowe `backend/src/test/java/pl/voltflow/application/usecase/ScheduleOptimizerTest.java`:
+- [x] **A2.2** Testy jednostkowe `backend/src/test/java/pl/voltflow/application/usecase/ScheduleOptimizerTest.java`:
   - weryfikacja bilansu energetycznego w każdym z 96 slotów i ograniczeń SoC baterii (`minSoc <= soc <= maxSoc`),
   - sprawdzenie ciągłości pracy `Appliance` i pełnego naładowania `EvCharger == targetEnergyKwh`,
   - porównanie 3 trybów na tym samym dniu:
@@ -76,30 +76,30 @@
 
 ---
 
-### [ ] Krok A3: `OptimizeScheduleService` i `CompareScenariosService` (`pl.voltflow.application.usecase`)
-- [ ] **A3.1** `OptimizeScheduleService.java` implementujący `OptimizeScheduleUseCase`:
+### [x] Krok A3: `OptimizeScheduleService` i `CompareScenariosService` (`pl.voltflow.application.usecase`)
+- [x] **A3.1** `OptimizeScheduleService.java` implementujący `OptimizeScheduleUseCase`:
   - orkiestruje: `HouseholdProfileRepositoryPort.findById` (brak -> `NotFoundError`) -> `EnergyMarketPort.fetchDailyPrices` -> `ExchangeRatePort.fetchEurToPlnRate` -> opcjonalnie `SolarForecastPort.fetchDailyIrradiance` + `PvProductionCalculator` (gdy brak PV -> 96 slotów `0 kWh`) -> `EnergyPriceCalculator` -> `NegativePriceAdvisor` -> `ScheduleOptimizer` -> `ScheduleRepositoryPort.save`.
-- [ ] **A3.2** `CompareScenariosService.java` implementujący `CompareScenariosUseCase`:
+- [x] **A3.2** `CompareScenariosService.java` implementujący `CompareScenariosUseCase`:
   - pobiera dane rynkowe i kurs EUR/PLN **raz** dla `command.date()`, uruchamia `ScheduleOptimizer` dla obu wariantów (`baseline` i `alternative` — bez zapisywania w bazie danych!) i zwraca wynik z `ScenarioComparator.compare(...)`.
-- [ ] **A3.3** Testy jednostkowe `OptimizeScheduleServiceTest.java` i `CompareScenariosServiceTest.java` (lekkie stuby portów w pamięci — bez Springa i bez bazy, weryfikujące happy path, brak profilu `NotFoundError`, propagację błędu `ExternalDataError` z PSE/NBP/Open-Meteo oraz porównanie „bez magazynu vs z magazynem”).
+- [x] **A3.3** Testy jednostkowe `OptimizeScheduleServiceTest.java` i `CompareScenariosServiceTest.java` (lekkie stuby portów w pamięci — bez Springa i bez bazy, weryfikujące happy path, brak profilu `NotFoundError`, propagację błędu `ExternalDataError` z PSE/NBP/Open-Meteo oraz porównanie „bez magazynu vs z magazynem”).
 
 ---
 
-### [ ] Krok A4: Pozostałe Use Case'y i Query Use Case'y (`pl.voltflow.application.usecase`)
-- [ ] **A4.1** `ManageHouseholdProfileService.java` (implementuje `ManageHouseholdProfileUseCase` -> deleguje do `HouseholdProfileRepositoryPort`).
-- [ ] **A4.2** `GetHistoricalStatsService.java` (implementuje `GetHistoricalStatsUseCase` -> pobiera harmonogramy z `ScheduleRepositoryPort.findByProfileAndDateRange` i liczy statystyki w `HistoricalStatisticsCalculator`).
-- [ ] **A4.3** `ExportScheduleService.java` (implementuje `ExportScheduleUseCase` -> pobiera harmonogram z `ScheduleRepositoryPort.findById`, brak -> `NotFoundError`, wywołuje `ScheduleExportPort.export`).
-- [ ] **A4.4** `GetScheduleService.java` (implementuje `GetScheduleQuery`) oraz `GetMarketPricesService.java` (implementuje `GetMarketPricesQuery` -> `EnergyMarketPort` + `ExchangeRatePort` + `EnergyPriceCalculator` + `NegativePriceAdvisor.findNegativeWindows`).
-- [ ] **A4.5** Testy jednostkowe `ApplicationServicesTest.java` pokrywające powyższe 5 serwisów (happy path + `NotFoundError` + propagacja błędów).
+### [x] Krok A4: Pozostałe Use Case'y i Query Use Case'y (`pl.voltflow.application.usecase`)
+- [x] **A4.1** `ManageHouseholdProfileService.java` (implementuje `ManageHouseholdProfileUseCase` -> deleguje do `HouseholdProfileRepositoryPort`).
+- [x] **A4.2** `GetHistoricalStatsService.java` (implementuje `GetHistoricalStatsUseCase` -> pobiera harmonogramy z `ScheduleRepositoryPort.findByProfileAndDateRange` i liczy statystyki w `HistoricalStatisticsCalculator`).
+- [x] **A4.3** `ExportScheduleService.java` (implementuje `ExportScheduleUseCase` -> pobiera harmonogram z `ScheduleRepositoryPort.findById`, brak -> `NotFoundError`, wywołuje `ScheduleExportPort.export`).
+- [x] **A4.4** `GetScheduleService.java` (implementuje `GetScheduleQuery`) oraz `GetMarketPricesService.java` (implementuje `GetMarketPricesQuery` -> `EnergyMarketPort` + `ExchangeRatePort` + `EnergyPriceCalculator` + `NegativePriceAdvisor.findNegativeWindows`).
+- [x] **A4.5** Testy jednostkowe `ApplicationServicesTest.java` pokrywające powyższe 5 serwisów (happy path + `NotFoundError` + propagacja błędów).
 
 ---
 
-### [ ] Krok A5: Wiring beanów Springa (`DomainConfig`, `ApplicationConfig`) i finalizacja `feature/optimization-engine`
-- [ ] **A5.1** `pl.voltflow.infrastructure.config.DomainConfig.java`:
+### [x] Krok A5: Wiring beanów Springa (`DomainConfig`, `ApplicationConfig`) i finalizacja `feature/optimization-engine`
+- [x] **A5.1** `pl.voltflow.infrastructure.config.DomainConfig.java`:
   - `@Configuration` rejestrująca beany wszystkich 5 czystych serwisów domenowych (`EnergyPriceCalculator`, `PvProductionCalculator`, `NegativePriceAdvisor`, `ScenarioComparator`, `HistoricalStatisticsCalculator`).
-- [ ] **A5.2** `pl.voltflow.infrastructure.config.ApplicationConfig.java`:
+- [x] **A5.2** `pl.voltflow.infrastructure.config.ApplicationConfig.java`:
   - `@Configuration` rejestrująca `ScheduleOptimizer` oraz wszystkie Use Case'y (`OptimizeScheduleUseCase`, `CompareScenariosUseCase`, `GetHistoricalStatsUseCase`, `ManageHouseholdProfileUseCase`, `GetScheduleQuery`, `GetMarketPricesQuery`, a `ExportScheduleUseCase` warunkowo lub po obecności `ScheduleExportPort` — np. `@ConditionalOnBean(ScheduleExportPort.class)`, dzięki czemu aplikacja wstaje także przed zmergowaniem Ścieżki B!).
-- [ ] **A5.3** Usunięcie `backend/src/main/java/pl/voltflow/application/usecase/.gitkeep` i uruchomienie testów:
+- [x] **A5.3** Usunięcie `backend/src/main/java/pl/voltflow/application/usecase/.gitkeep` i uruchomienie testów:
   ```bash
   cd backend && ./mvnw test -Dtest="pl.voltflow.domain.**,pl.voltflow.application.**"
   ```
