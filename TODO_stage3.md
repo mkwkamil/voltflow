@@ -94,12 +94,12 @@
 
 ---
 
-### [ ] Krok A5: Wiring beanów Springa (`DomainConfig`, `ApplicationConfig`) i finalizacja `feature/optimization-engine`
-- [ ] **A5.1** `pl.voltflow.infrastructure.config.DomainConfig.java`:
+### [x] Krok A5: Wiring beanów Springa (`DomainConfig`, `ApplicationConfig`) i finalizacja `feature/optimization-engine`
+- [x] **A5.1** `pl.voltflow.infrastructure.config.DomainConfig.java`:
   - `@Configuration` rejestrująca beany wszystkich 5 czystych serwisów domenowych (`EnergyPriceCalculator`, `PvProductionCalculator`, `NegativePriceAdvisor`, `ScenarioComparator`, `HistoricalStatisticsCalculator`).
-- [ ] **A5.2** `pl.voltflow.infrastructure.config.ApplicationConfig.java`:
+- [x] **A5.2** `pl.voltflow.infrastructure.config.ApplicationConfig.java`:
   - `@Configuration` rejestrująca `ScheduleOptimizer` oraz wszystkie Use Case'y (`OptimizeScheduleUseCase`, `CompareScenariosUseCase`, `GetHistoricalStatsUseCase`, `ManageHouseholdProfileUseCase`, `GetScheduleQuery`, `GetMarketPricesQuery`, a `ExportScheduleUseCase` warunkowo lub po obecności `ScheduleExportPort` — np. `@ConditionalOnBean(ScheduleExportPort.class)`, dzięki czemu aplikacja wstaje także przed zmergowaniem Ścieżki B!).
-- [ ] **A5.3** Usunięcie `backend/src/main/java/pl/voltflow/application/usecase/.gitkeep` i uruchomienie testów:
+- [x] **A5.3** Usunięcie `backend/src/main/java/pl/voltflow/application/usecase/.gitkeep` i uruchomienie testów:
   ```bash
   cd backend && ./mvnw test -Dtest="pl.voltflow.domain.**,pl.voltflow.application.**"
   ```
