@@ -85,12 +85,12 @@
 
 ---
 
-### [ ] Krok A4: Pozostałe Use Case'y i Query Use Case'y (`pl.voltflow.application.usecase`)
-- [ ] **A4.1** `ManageHouseholdProfileService.java` (implementuje `ManageHouseholdProfileUseCase` -> deleguje do `HouseholdProfileRepositoryPort`).
-- [ ] **A4.2** `GetHistoricalStatsService.java` (implementuje `GetHistoricalStatsUseCase` -> pobiera harmonogramy z `ScheduleRepositoryPort.findByProfileAndDateRange` i liczy statystyki w `HistoricalStatisticsCalculator`).
-- [ ] **A4.3** `ExportScheduleService.java` (implementuje `ExportScheduleUseCase` -> pobiera harmonogram z `ScheduleRepositoryPort.findById`, brak -> `NotFoundError`, wywołuje `ScheduleExportPort.export`).
-- [ ] **A4.4** `GetScheduleService.java` (implementuje `GetScheduleQuery`) oraz `GetMarketPricesService.java` (implementuje `GetMarketPricesQuery` -> `EnergyMarketPort` + `ExchangeRatePort` + `EnergyPriceCalculator` + `NegativePriceAdvisor.findNegativeWindows`).
-- [ ] **A4.5** Testy jednostkowe `ApplicationServicesTest.java` pokrywające powyższe 5 serwisów (happy path + `NotFoundError` + propagacja błędów).
+### [x] Krok A4: Pozostałe Use Case'y i Query Use Case'y (`pl.voltflow.application.usecase`)
+- [x] **A4.1** `ManageHouseholdProfileService.java` (implementuje `ManageHouseholdProfileUseCase` -> deleguje do `HouseholdProfileRepositoryPort`).
+- [x] **A4.2** `GetHistoricalStatsService.java` (implementuje `GetHistoricalStatsUseCase` -> pobiera harmonogramy z `ScheduleRepositoryPort.findByProfileAndDateRange` i liczy statystyki w `HistoricalStatisticsCalculator`).
+- [x] **A4.3** `ExportScheduleService.java` (implementuje `ExportScheduleUseCase` -> pobiera harmonogram z `ScheduleRepositoryPort.findById`, brak -> `NotFoundError`, wywołuje `ScheduleExportPort.export`).
+- [x] **A4.4** `GetScheduleService.java` (implementuje `GetScheduleQuery`) oraz `GetMarketPricesService.java` (implementuje `GetMarketPricesQuery` -> `EnergyMarketPort` + `ExchangeRatePort` + `EnergyPriceCalculator` + `NegativePriceAdvisor.findNegativeWindows`).
+- [x] **A4.5** Testy jednostkowe `ApplicationServicesTest.java` pokrywające powyższe 5 serwisów (happy path + `NotFoundError` + propagacja błędów).
 
 ---
 
