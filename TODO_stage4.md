@@ -41,28 +41,48 @@ Aby dwie osoby mogły pracować równolegle bez konfliktów w plikach:
 
 ---
 
+## Zasady UI / Design System (OBOWIĄZKOWE dla Ścieżki A i B)
+
+Cała aplikacja utrzymana jest w minimalistycznym stylu **MarineX (Carbon Obsidian Dark + Crisp Light)** z pełnym przełączaniem motywu (`[data-theme='dark']` / `[data-theme='light']`):
+
+1. **Zero hardcodowanych kolorów tła/tekstu:** zawsze używaj zmiennych CSS z `frontend/src/styles/tokens.css`:
+   - powierzchnie: `var(--bg-canvas)`, `var(--bg-surface)`, `var(--bg-elevated)`, `var(--bg-input)`
+   - ramki: `var(--border-subtle)`, `var(--border-strong)`
+   - tekst: `var(--text-primary)`, `var(--text-secondary)`, `var(--text-muted)`
+   - akcenty semantyczne (stonowane): `var(--accent-primary)` (niebieski/sieć), `var(--accent-emerald)` (PV/oszczędności/`RECOMMENDED_USE`), `var(--accent-amber)` (magazyn/SoC/`SAVING_RECOMMENDED`), `var(--accent-red)` (szczyt/`SAVING_REQUIRED`/błędy), `var(--accent-cyan)` (ceny ujemne/EV)
+2. **Reużywaj gotowe klasy z `frontend/src/index.css`:**
+   - układ i karty: `.vf-page-header`, `.vf-page-title`, `.vf-page-subtitle`, `.vf-bento-grid`, `.vf-card`, `.vf-card-header`, `.vf-card-title`, `.vf-kpi-value`, `.vf-kpi-unit`
+   - badge'e i kontrolki: `.vf-badge`, `.vf-badge-primary|emerald|amber|red|cyan`, `.vf-btn`, `.vf-btn-primary`, `.vf-field`, `.vf-label`, `.vf-input`, `.vf-select`, `.vf-table-wrap`, `.vf-table`
+   - wyrównanie liczb (kWh, PLN, EUR, %): zawsze dodawaj klasę `.tabular-nums`
+3. **Wspólne komponenty (`src/components/`):**
+   - do błędów używaj `ErrorBanner`, do ładowania `LoadingState`, a do wyboru dat (np. zakresu `from`/`to` w Historii) reużywaj customowy `DatePicker` zamiast natywnego `<input type="date">`.
+4. **Wykresy Recharts (Dark & Light ready):**
+   - siatka (`CartesianGrid`): `stroke="var(--chart-grid)"`, osie (`XAxis`/`YAxis`): `stroke="var(--chart-axis)"`, tooltip (`Tooltip`): `contentStyle={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-strong)', borderRadius: 10, color: 'var(--text-primary)' }}`.
+5. **Bez dodatkowych frameworków CSS** (bez Tailwinda/MUI/Bootstrap) — trzymamy się czystego CSS + zmiennych z `tokens.css`, żeby oba branche były w 100% spójne wizualnie.
+
+---
+
 ## Krok 0: Fundament Frontendu (`feature/frontend-foundation`)
 
-### [ ] Krok 0.1: Typy TypeScript i klient API (`src/api/`)
-- [ ] **0.1.1** `frontend/src/api/types.ts` — pełne interfejsy TS zgodne 1:1 z DTO backendu:
+### [x] Krok 0.1: Typy TypeScript i klient API (`src/api/`)
+- [x] **0.1.1** `frontend/src/api/types.ts` — pełne interfejsy TS zgodne 1:1 z DTO backendu:
   - `HouseholdProfile`, `SaveProfileRequest`, `GeoLocation`, `PvInstallation`, `EnergyStorage`, `EvCharger`, `Appliance`, `DistributionTariff`, `TariffWindow`
   - `OptimizationMode`, `GridLoadStatus`, `DailySchedule`, `ScheduledSlot`, `NegativePriceRecommendation`, `OptimizeScheduleRequest`
   - `CompareScenariosRequest`, `ScenarioComparison`
   - `MarketPricesResponse`, `PriceSlot`, `NegativePriceWindow`
   - `HistoricalStatistics`, `MetricStats`
   - `ProblemDetail` (RFC 7807)
-- [ ] **0.1.2** `frontend/src/api/client.ts` — klient HTTP na bazie `fetch`:
+- [x] **0.1.2** `frontend/src/api/client.ts` — klient HTTP na bazie `fetch`:
   - bazowy URL z `import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'`,
   - typowana klasa błędu `ApiError` parsująca `ProblemDetail`,
   - funkcje dla wszystkich 9 endpointów + helper `downloadScheduleExport(scheduleId, format)` pobierający plik z nagłówka `Content-Disposition`.
 
-### [ ] Krok 0.2: Design system, Layout i nawigacja (`src/styles/`, `src/components/`, `src/App.tsx`)
-- [ ] **0.2.1** `frontend/src/styles/tokens.css` + `frontend/src/index.css` — spójne zmienne CSS (paleta energetyczna, kolory statusów PSE: zielony/niebieski/pomarańczowy/czerwony, karty, tabele, responsywny grid, formularze, stany ładowania).
-- [ ] **0.2.2** `frontend/src/components/ErrorBanner.tsx` i `frontend/src/components/LoadingState.tsx` — wspólne komponenty błędów `ProblemDetail` i loaderów.
-- [ ] **0.2.3** `frontend/src/components/Layout.tsx` + `frontend/src/App.tsx`:
-  - pasek nawigacji z 5 zakładkami: **Dashboard (24h)**, **Rynek i PSE**, **Porównywarka**, **Historia i Statystyki**, **Profil domu**,
-  - górny pasek kontekstu: selektor aktywnego profilu domu (ładowany z `GET /api/v1/profiles`) oraz selektor daty (domyślnie jutro/dziś),
-  - podpięcie placeholderów dla obu ścieżek, weryfikacja `npm run lint` i `npm run build`.
+### [x] Krok 0.2: Design system, Layout i nawigacja (`src/styles/`, `src/components/`, `src/App.tsx`)
+- [x] **0.2.1** `frontend/src/styles/tokens.css` + `frontend/src/index.css` — spójne zmienne CSS w stylu MarineX (Dark/Light theme, kolory statusów PSE: zielony/niebieski/pomarańczowy/czerwony/cyjan, karty Bento, tabele, responsywny grid, formularze, stany ładowania).
+- [x] **0.2.2** `frontend/src/components/ErrorBanner.tsx`, `LoadingState.tsx` i `DatePicker.tsx` — wspólne komponenty błędów `ProblemDetail`, loaderów oraz customowego kalendarza (PL + szybkie presety Dziś/Jutro).
+- [x] **0.2.3** `frontend/src/components/Layout.tsx` + `frontend/src/App.tsx`:
+  - 3-strefowy górny navbar (logo VoltFlow, 5 zakładek o stałej szerokości aktywnego kafelka, przełącznik motywu Light/Dark w `localStorage`, `DatePicker`, pigułka aktywnego profilu domu z dropdownem),
+  - podpięcie placeholderów dla obu ścieżek, weryfikacja `npm run lint` (0 błędów/ostrzeżeń) i `npm run build`.
 
 ---
 
