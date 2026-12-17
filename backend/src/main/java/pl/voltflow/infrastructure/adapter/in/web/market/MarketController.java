@@ -1,7 +1,6 @@
 package pl.voltflow.infrastructure.adapter.in.web.market;
 
 import io.vavr.control.Either;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,8 +26,6 @@ import java.util.UUID;
 /**
  * REST controller exposing calculated 15-minute market prices, PSE statuses, and negative price windows.
  */
-// TODO(stage3-merge): remove @ConditionalOnBean once feature/optimization-engine is merged
-@ConditionalOnBean({GetMarketPricesQuery.class, ManageHouseholdProfileUseCase.class})
 @RestController
 @RequestMapping("/api/v1/market")
 public class MarketController {
