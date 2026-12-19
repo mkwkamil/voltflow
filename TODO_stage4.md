@@ -127,11 +127,11 @@ Cała aplikacja utrzymana jest w minimalistycznym stylu **MarineX (Carbon Obsidi
   - sekcja **Taryfa dystrybucyjna**: wybór `FLAT` (G11 — jedna stawka) lub `ZONE` (G12/G12w — stawka domyślna + dynamiczna lista okien taryfowych),
   - sekcja **Urządzenia domowe**: dodawanie/usuwanie urządzeń (`name`, `powerKw`, `durationSlots`, `earliestStartSlot`, `latestEndSlot`).
 
-### [ ] Krok B2: Porównywarka Scenariuszy (`src/features/compare/`)
-- [ ] **B2.1** `CompareScenariosPage.tsx` — konfigurator porównania (`POST /api/v1/schedules/compare`):
+### [x] Krok B2: Porównywarka Scenariuszy (`src/features/compare/`)
+- [x] **B2.1** `CompareScenariosPage.tsx` — konfigurator porównania (`POST /api/v1/schedules/compare`):
   - szybki przycisk **„Z magazynem vs Bez magazynu”** (domyślny scenariusz biznesowy) oraz możliwość porównania dwóch dowolnych trybów (`LOWEST_COST` vs `MAX_SELF_CONSUMPTION` vs `GRID_RELIEF`),
   - karty różnic i oszczędności: oszczędność w **PLN**, **EUR**, **%**, zmiana autokonsumpcji (punkty procentowe) i poboru z sieci (`kWh`).
-- [ ] **B2.2** `ComparisonChart.tsx` — wykres słupkowy w Recharts porównujący oba scenariusze (koszt netto PLN/EUR, pobór z sieci, eksport, autokonsumpcja).
+- [x] **B2.2** `ComparisonChart.tsx` — wykres słupkowy w Recharts porównujący oba scenariusze (koszt netto PLN/EUR, pobór z sieci, eksport, autokonsumpcja).
 
 ### [ ] Krok B3: Historia i Statystyki Historyczne (`src/features/history/`)
 - [ ] **B3.1** `HistoryStatsPage.tsx` — wybór zakresu dat (`from` – `to`, domyślnie ostatnie 30 dni) i równoległe pobranie `GET /api/v1/schedules` oraz `GET /api/v1/statistics`.

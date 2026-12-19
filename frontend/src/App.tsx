@@ -6,6 +6,7 @@ import { ErrorBanner } from './components/ErrorBanner';
 import { Layout } from './components/Layout';
 import type { NavTab, ThemeMode } from './components/Layout';
 import { LoadingState } from './components/LoadingState';
+import { CompareScenariosPage } from './features/compare/CompareScenariosPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { MarketPricesPage } from './features/market/MarketPricesPage';
 import { ProfilesPage } from './features/profiles/ProfilesPage';
@@ -217,12 +218,10 @@ export default function App() {
           )}
 
           {activeTab === 'compare' && (
-            <PlaceholderView
-              title="Porównywarka scenariuszy"
-              subtitle="Zestawienie kosztów i autokonsumpcji (np. z magazynem energii vs bez magazynu lub różne tryby)."
-              pathBadge="Ścieżka B · feature/frontend-profiles-analytics"
+            <CompareScenariosPage
               activeProfile={activeProfile}
               selectedDate={selectedDate}
+              onNavigateToProfiles={() => setActiveTab('profiles')}
             />
           )}
 
