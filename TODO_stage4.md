@@ -117,9 +117,9 @@ Cała aplikacja utrzymana jest w minimalistycznym stylu **MarineX (Carbon Obsidi
 
 ## Ścieżka B: Profil Domu, Porównywarka i Statystyki (`feature/frontend-profiles-analytics`)
 
-### [ ] Krok B1: Konfigurator Profilu Domu (`src/features/profiles/`)
-- [ ] **B1.1** `ProfilesPage.tsx` — lista zapisanych profili + wybór profilu do edycji + przycisk „Nowy profil”.
-- [ ] **B1.2** `ProfileForm.tsx` — formularz z walidacją przed wysłaniem i obsługą błędów pól z `ProblemDetail`:
+### [x] Krok B1: Konfigurator Profilu Domu (`src/features/profiles/`)
+- [x] **B1.1** `ProfilesPage.tsx` — lista zapisanych profili + wybór profilu do edycji + przycisk „Nowy profil”.
+- [x] **B1.2** `ProfileForm.tsx` — formularz z walidacją przed wysłaniem i obsługą błędów pól z `ProblemDetail`:
   - dane podstawowe: nazwa profilu, lokalizacja (`latitude`, `longitude`, np. preset Warszawa/Kraków/Gdańsk), zużycie bazowe `baseLoadKw`, stawka VAT (domyślnie `23%`),
   - przełączana sekcja **Instalacja PV** (`peakPowerKwp`, `efficiency`, `tiltDegrees`, `azimuthDegrees`),
   - przełączana sekcja **Magazyn energii** (`capacityKwh`, `maxChargePowerKw`, `maxDischargePowerKw`, `minSocPercent`, `maxSocPercent`, `initialSocPercent`, `roundTripEfficiency`),

@@ -8,6 +8,7 @@ import type { NavTab, ThemeMode } from './components/Layout';
 import { LoadingState } from './components/LoadingState';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { MarketPricesPage } from './features/market/MarketPricesPage';
+import { ProfilesPage } from './features/profiles/ProfilesPage';
 
 const THEME_STORAGE_KEY = 'voltflow-theme';
 
@@ -164,6 +165,17 @@ export default function App() {
 
   const activeProfile = profiles.find((p) => p.id === activeProfileId) ?? null;
 
+  const handleProfileSaved = useCallback((saved: ProfileResponse) => {
+    setProfiles((prev) => {
+      const exists = prev.some((p) => p.id === saved.id);
+      if (exists) {
+        return prev.map((p) => (p.id === saved.id ? saved : p));
+      }
+      return [...prev, saved];
+    });
+    setActiveProfileId(saved.id);
+  }, []);
+
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
@@ -225,12 +237,11 @@ export default function App() {
           )}
 
           {activeTab === 'profiles' && (
-            <PlaceholderView
-              title="Konfigurator profilu domu"
-              subtitle="Zarządzanie instalacją PV, magazynem energii, ładowarką EV, urządzeniami oraz taryfą dystrybucyjną."
-              pathBadge="Ścieżka B · feature/frontend-profiles-analytics"
-              activeProfile={activeProfile}
-              selectedDate={selectedDate}
+            <ProfilesPage
+              profiles={profiles}
+              activeProfileId={activeProfileId}
+              onSelectProfile={setActiveProfileId}
+              onProfileSaved={handleProfileSaved}
             />
           )}
 
