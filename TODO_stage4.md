@@ -142,13 +142,13 @@ Cała aplikacja utrzymana jest w minimalistycznym stylu **MarineX (Carbon Obsidi
 
 ## Finalizacja Fazy 4 (Integracja i Weryfikacja E2E)
 
-### [ ] Krok F1: Spięcie widoków i weryfikacja końcowa
+### [x] Krok F1: Spięcie widoków i weryfikacja końcowa
 - [x] **F1.1** Podpięcie wszystkich 5 gotowych widoków w `App.tsx` (zastąpienie placeholderów po mergu Ścieżki A i Ścieżki B).
 - [x] **F1.2** Weryfikacja jakości kodu:
   ```bash
   cd frontend && npm run lint && npm run build
   ```
-- [ ] **F1.3** Test ręczny End-to-End z uruchomionym backendem (`docker compose up -d` + `./mvnw spring-boot:run`) i frontendem (`npm run dev` na `http://localhost:5173`):
+- [x] **F1.3** Test ręczny End-to-End z uruchomionym backendem (`docker compose up -d` + `./mvnw spring-boot:run`) i frontendem (`npm run dev` na `http://localhost:5173`):
   - utworzenie profilu domu (PV + magazyn + EV + pralka + G12),
   - wygenerowanie harmonogramu w 3 trybach i pobranie CSV/JSON,
   - sprawdzenie cen PSE i Kompasu Energetycznego,
