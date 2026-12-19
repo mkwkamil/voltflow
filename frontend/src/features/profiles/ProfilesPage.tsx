@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Home, Plus } from 'lucide-react';
+import { CheckCircle2, Home, Plus, X } from 'lucide-react';
 import type { ProfileResponse } from '../../api/types';
 import { ProfileForm } from './ProfileForm';
 import './profiles.css';
@@ -18,6 +18,7 @@ export function ProfilesPage({
   onProfileSaved,
 }: ProfilesPageProps) {
   const [creatingNew, setCreatingNew] = useState(profiles.length === 0);
+  const [savedBanner, setSavedBanner] = useState<string | null>(null);
 
   const selectedProfile = creatingNew
     ? null
@@ -39,12 +40,48 @@ export function ProfilesPage({
         <button
           type="button"
           className="vf-btn vf-btn-primary"
-          onClick={() => setCreatingNew(true)}
+          onClick={() => {
+            setSavedBanner(null);
+            setCreatingNew(true);
+          }}
         >
           <Plus size={15} />
           Nowy profil
         </button>
       </div>
+
+      {savedBanner && (
+        <div
+          className="vf-card"
+          role="status"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            padding: '12px 16px',
+            borderColor: 'var(--accent-emerald-border)',
+            backgroundColor: 'var(--accent-emerald-soft)',
+            color: 'var(--accent-emerald)',
+            fontSize: 13,
+            fontWeight: 500,
+          }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+            <CheckCircle2 size={16} />
+            <span>{savedBanner}</span>
+          </span>
+          <button
+            type="button"
+            className="vf-icon-btn"
+            style={{ width: 28, height: 28, background: 'transparent', borderColor: 'transparent', color: 'var(--accent-emerald)' }}
+            aria-label="Zamknij komunikat"
+            onClick={() => setSavedBanner(null)}
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
 
       <div className="vf-profiles-layout">
         {/* Left: Saved profiles list */}
@@ -72,6 +109,7 @@ export function ProfilesPage({
                     className="vf-profile-item"
                     data-active={isActive}
                     onClick={() => {
+                      setSavedBanner(null);
                       setCreatingNew(false);
                       onSelectProfile(p.id);
                     }}
@@ -114,9 +152,15 @@ export function ProfilesPage({
         <ProfileForm
           key={formKey}
           profile={selectedProfile}
-          onSaved={(saved) => {
+          onSaved={(saved, isNew) => {
             setCreatingNew(false);
+            setSavedBanner(
+              isNew
+                ? `Utworzono nowy profil „${saved.name}”.`
+                : `Zaktualizowano profil „${saved.name}”.`,
+            );
             onProfileSaved(saved);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
         />
       </div>

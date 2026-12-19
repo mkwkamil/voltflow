@@ -3,7 +3,6 @@ import type { FormEvent } from 'react';
 import {
   BatteryCharging,
   Car,
-  CheckCircle2,
   Loader2,
   MapPin,
   Plug,
@@ -25,7 +24,7 @@ import { ErrorBanner } from '../../components/ErrorBanner';
 
 interface ProfileFormProps {
   profile: ProfileResponse | null;
-  onSaved: (saved: ProfileResponse) => void;
+  onSaved: (saved: ProfileResponse, isNew: boolean) => void;
 }
 
 const CITY_PRESETS = [
@@ -137,7 +136,6 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
   // UI state
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [savedBanner, setSavedBanner] = useState<string | null>(null);
 
   const handleTariffTypeChange = (nextType: TariffType) => {
     setTariffType(nextType);
@@ -375,7 +373,6 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
-    setSavedBanner(null);
 
     const { payload, validationError } = buildAndValidatePayload();
     if (validationError || !payload) {
@@ -383,17 +380,13 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
       return;
     }
 
+    const isNew = profile === null;
     setSaving(true);
     try {
       const saved = profile
         ? await updateProfile(profile.id, payload)
         : await createProfile(payload);
-      setSavedBanner(
-        profile
-          ? `Zaktualizowano profil „${saved.name}”.`
-          : `Utworzono nowy profil „${saved.name}”.`,
-      );
-      onSaved(saved);
+      onSaved(saved, isNew);
     } catch (err) {
       setError(err);
     } finally {
@@ -404,26 +397,6 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
   return (
     <form className="vf-form-stack" onSubmit={(e) => void handleSubmit(e)} noValidate>
       {error !== null && <ErrorBanner error={error} onDismiss={() => setError(null)} />}
-
-      {savedBanner && (
-        <div
-          className="vf-card"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            padding: '12px 16px',
-            borderColor: 'var(--accent-emerald-border)',
-            backgroundColor: 'var(--accent-emerald-soft)',
-            color: 'var(--accent-emerald)',
-            fontSize: 13,
-            fontWeight: 500,
-          }}
-        >
-          <CheckCircle2 size={16} />
-          <span>{savedBanner}</span>
-        </div>
-      )}
 
       {/* 1. Dane podstawowe */}
       <section className="vf-card vf-form-stack" style={{ gap: 14 }}>
