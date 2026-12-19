@@ -106,9 +106,9 @@ Cała aplikacja utrzymana jest w minimalistycznym stylu **MarineX (Carbon Obsidi
 ### [x] Krok A3: Alerty cen ujemnych i zalecenia (`src/features/dashboard/`)
 - [x] **A3.1** `RecommendationsPanel.tsx` — czytelne karty dla każdego wariantu `NegativePriceRecommendation` (`CHARGE_BATTERY`, `CHARGE_EV`, `SHIFT_APPLIANCE`, `INCREASE_CONSUMPTION`) z oknem czasowym, minimalną ceną RCE i konkretnym opisem zalecenia.
 
-### [ ] Krok A4: Widok Rynku Energii i Kompasu PSE (`src/features/market/`)
-- [ ] **A4.1** `MarketPricesPage.tsx` — pobiera `GET /api/v1/market/prices?date=...&profileId=...`, wyświetla kurs EUR/PLN z NBP (wraz z datą tabeli) oraz baner wykrytych okien cen ujemnych.
-- [ ] **A4.2** `MarketPriceChart.tsx` — wykres 15-minutowych cen w Recharts:
+### [x] Krok A4: Widok Rynku Energii i Kompasu PSE (`src/features/market/`)
+- [x] **A4.1** `MarketPricesPage.tsx` — pobiera `GET /api/v1/market/prices?date=...&profileId=...`, wyświetla kurs EUR/PLN z NBP (wraz z datą tabeli) oraz baner wykrytych okien cen ujemnych.
+- [x] **A4.2** `MarketPriceChart.tsx` — wykres 15-minutowych cen w Recharts:
   - linia ceny giełdowej RCE (`PLN/kWh`) oraz ceny zakupu brutto (`RCE + dystrybucja + VAT`),
   - kolorowe tło/badge'e statusów Kompasu Energetycznego PSE (`RECOMMENDED_USE`, `NORMAL`, `SAVING_RECOMMENDED`, `SAVING_REQUIRED`),
   - linia odniesienia `0 PLN/kWh` wyraźnie podkreślająca ujemne ceny.

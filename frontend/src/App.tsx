@@ -7,6 +7,7 @@ import { Layout } from './components/Layout';
 import type { NavTab, ThemeMode } from './components/Layout';
 import { LoadingState } from './components/LoadingState';
 import { DashboardPage } from './features/dashboard/DashboardPage';
+import { MarketPricesPage } from './features/market/MarketPricesPage';
 
 const THEME_STORAGE_KEY = 'voltflow-theme';
 
@@ -200,13 +201,7 @@ export default function App() {
           )}
 
           {activeTab === 'market' && (
-            <PlaceholderView
-              title="Rynek energii i Kompas PSE"
-              subtitle="15-minutowe ceny RCE, opłaty dystrybucyjne + VAT, przeliczenie na EUR (NBP) i strefy obciążenia sieci."
-              pathBadge="Ścieżka A · feature/frontend-dashboard"
-              activeProfile={activeProfile}
-              selectedDate={selectedDate}
-            />
+            <MarketPricesPage activeProfile={activeProfile} selectedDate={selectedDate} />
           )}
 
           {activeTab === 'compare' && (
