@@ -117,9 +117,9 @@ Cała aplikacja utrzymana jest w minimalistycznym stylu **MarineX (Carbon Obsidi
 
 ## Ścieżka B: Profil Domu, Porównywarka i Statystyki (`feature/frontend-profiles-analytics`)
 
-### [ ] Krok B1: Konfigurator Profilu Domu (`src/features/profiles/`)
-- [ ] **B1.1** `ProfilesPage.tsx` — lista zapisanych profili + wybór profilu do edycji + przycisk „Nowy profil”.
-- [ ] **B1.2** `ProfileForm.tsx` — formularz z walidacją przed wysłaniem i obsługą błędów pól z `ProblemDetail`:
+### [x] Krok B1: Konfigurator Profilu Domu (`src/features/profiles/`)
+- [x] **B1.1** `ProfilesPage.tsx` — lista zapisanych profili + wybór profilu do edycji + przycisk „Nowy profil”.
+- [x] **B1.2** `ProfileForm.tsx` — formularz z walidacją przed wysłaniem i obsługą błędów pól z `ProblemDetail`:
   - dane podstawowe: nazwa profilu, lokalizacja (`latitude`, `longitude`, np. preset Warszawa/Kraków/Gdańsk), zużycie bazowe `baseLoadKw`, stawka VAT (domyślnie `23%`),
   - przełączana sekcja **Instalacja PV** (`peakPowerKwp`, `efficiency`, `tiltDegrees`, `azimuthDegrees`),
   - przełączana sekcja **Magazyn energii** (`capacityKwh`, `maxChargePowerKw`, `maxDischargePowerKw`, `minSocPercent`, `maxSocPercent`, `initialSocPercent`, `roundTripEfficiency`),
@@ -127,28 +127,28 @@ Cała aplikacja utrzymana jest w minimalistycznym stylu **MarineX (Carbon Obsidi
   - sekcja **Taryfa dystrybucyjna**: wybór `FLAT` (G11 — jedna stawka) lub `ZONE` (G12/G12w — stawka domyślna + dynamiczna lista okien taryfowych),
   - sekcja **Urządzenia domowe**: dodawanie/usuwanie urządzeń (`name`, `powerKw`, `durationSlots`, `earliestStartSlot`, `latestEndSlot`).
 
-### [ ] Krok B2: Porównywarka Scenariuszy (`src/features/compare/`)
-- [ ] **B2.1** `CompareScenariosPage.tsx` — konfigurator porównania (`POST /api/v1/schedules/compare`):
+### [x] Krok B2: Porównywarka Scenariuszy (`src/features/compare/`)
+- [x] **B2.1** `CompareScenariosPage.tsx` — konfigurator porównania (`POST /api/v1/schedules/compare`):
   - szybki przycisk **„Z magazynem vs Bez magazynu”** (domyślny scenariusz biznesowy) oraz możliwość porównania dwóch dowolnych trybów (`LOWEST_COST` vs `MAX_SELF_CONSUMPTION` vs `GRID_RELIEF`),
   - karty różnic i oszczędności: oszczędność w **PLN**, **EUR**, **%**, zmiana autokonsumpcji (punkty procentowe) i poboru z sieci (`kWh`).
-- [ ] **B2.2** `ComparisonChart.tsx` — wykres słupkowy w Recharts porównujący oba scenariusze (koszt netto PLN/EUR, pobór z sieci, eksport, autokonsumpcja).
+- [x] **B2.2** `ComparisonChart.tsx` — wykres słupkowy w Recharts porównujący oba scenariusze (koszt netto PLN/EUR, pobór z sieci, eksport, autokonsumpcja).
 
-### [ ] Krok B3: Historia i Statystyki Historyczne (`src/features/history/`)
-- [ ] **B3.1** `HistoryStatsPage.tsx` — wybór zakresu dat (`from` – `to`, domyślnie ostatnie 30 dni) i równoległe pobranie `GET /api/v1/schedules` oraz `GET /api/v1/statistics`.
-- [ ] **B3.2** `StatisticsSummaryCards.tsx` — tabela/karty metryk (`average`, `median`, `min`, `max`) dla: kosztu netto PLN, kosztu netto EUR, autokonsumpcji `%`, produkcji PV `kWh`, poboru z sieci `kWh` (z czytelnym stanem pustym, gdy brak historii dla zakresu).
-- [ ] **B3.3** `HistoryTableAndChart.tsx` — wykres trendu kosztów i produkcji PV dzień po dniu (Recharts) + tabela zapisanych dni z szybkimi przyciskami eksportu **CSV / JSON**.
+### [x] Krok B3: Historia i Statystyki Historyczne (`src/features/history/`)
+- [x] **B3.1** `HistoryStatsPage.tsx` — wybór zakresu dat (`from` – `to`, domyślnie ostatnie 30 dni) i równoległe pobranie `GET /api/v1/schedules` oraz `GET /api/v1/statistics`.
+- [x] **B3.2** `StatisticsSummaryCards.tsx` — tabela/karty metryk (`average`, `median`, `min`, `max`) dla: kosztu netto PLN, kosztu netto EUR, autokonsumpcji `%`, produkcji PV `kWh`, poboru z sieci `kWh` (z czytelnym stanem pustym, gdy brak historii dla zakresu).
+- [x] **B3.3** `HistoryTableAndChart.tsx` — wykres trendu kosztów i produkcji PV dzień po dniu (Recharts) + tabela zapisanych dni z szybkimi przyciskami eksportu **CSV / JSON**.
 
 ---
 
 ## Finalizacja Fazy 4 (Integracja i Weryfikacja E2E)
 
-### [ ] Krok F1: Spięcie widoków i weryfikacja końcowa
-- [ ] **F1.1** Podpięcie wszystkich 5 gotowych widoków w `App.tsx` (zastąpienie placeholderów po mergu Ścieżki A i Ścieżki B).
-- [ ] **F1.2** Weryfikacja jakości kodu:
+### [x] Krok F1: Spięcie widoków i weryfikacja końcowa
+- [x] **F1.1** Podpięcie wszystkich 5 gotowych widoków w `App.tsx` (zastąpienie placeholderów po mergu Ścieżki A i Ścieżki B).
+- [x] **F1.2** Weryfikacja jakości kodu:
   ```bash
   cd frontend && npm run lint && npm run build
   ```
-- [ ] **F1.3** Test ręczny End-to-End z uruchomionym backendem (`docker compose up -d` + `./mvnw spring-boot:run`) i frontendem (`npm run dev` na `http://localhost:5173`):
+- [x] **F1.3** Test ręczny End-to-End z uruchomionym backendem (`docker compose up -d` + `./mvnw spring-boot:run`) i frontendem (`npm run dev` na `http://localhost:5173`):
   - utworzenie profilu domu (PV + magazyn + EV + pralka + G12),
   - wygenerowanie harmonogramu w 3 trybach i pobranie CSV/JSON,
   - sprawdzenie cen PSE i Kompasu Energetycznego,
