@@ -1,0 +1,100 @@
+/* Market & PSE Compass feature styles — MarineX Carbon Obsidian & Crisp Light */
+
+.vf-market-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.vf-market-kpi-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 132px;
+}
+
+.vf-neg-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-color: var(--accent-cyan-border);
+}
+
+.vf-neg-windows-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.vf-neg-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+}
+
+.vf-neg-chip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.vf-neg-chip-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.vf-market-chart-box {
+  width: 100%;
+  height: 340px;
+}
+
+.vf-pse-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.vf-pse-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.vf-ref-dash {
+  width: 18px;
+  height: 0;
+  border-top: 2px dashed var(--accent-cyan);
+  flex-shrink: 0;
+}
+
+@media (max-width: 1100px) {
+  .vf-market-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .vf-market-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
