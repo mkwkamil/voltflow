@@ -6,6 +6,7 @@ import { ErrorBanner } from './components/ErrorBanner';
 import { Layout } from './components/Layout';
 import type { NavTab, ThemeMode } from './components/Layout';
 import { LoadingState } from './components/LoadingState';
+import { DashboardPage } from './features/dashboard/DashboardPage';
 
 const THEME_STORAGE_KEY = 'voltflow-theme';
 
@@ -191,12 +192,10 @@ export default function App() {
       ) : (
         <>
           {activeTab === 'dashboard' && (
-            <PlaceholderView
-              title="Dashboard optymalizacji 24h"
-              subtitle="Harmonogram 96 slotów 15-minutowych, przepływy PV/magazyn/EV, alerty cen ujemnych i eksport CSV/JSON."
-              pathBadge="Ścieżka A · feature/frontend-dashboard"
+            <DashboardPage
               activeProfile={activeProfile}
               selectedDate={selectedDate}
+              onNavigateToProfiles={() => setActiveTab('profiles')}
             />
           )}
 

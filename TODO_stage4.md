@@ -88,20 +88,20 @@ Cała aplikacja utrzymana jest w minimalistycznym stylu **MarineX (Carbon Obsidi
 
 ## Ścieżka A: Dashboard 24h, Optymalizacja i Rynek PSE (`feature/frontend-dashboard`)
 
-### [ ] Krok A1: Panel optymalizacji 24h i karty KPI (`src/features/dashboard/`)
-- [ ] **A1.1** `DashboardPage.tsx` — selektor trybu optymalizacji (`LOWEST_COST`, `MAX_SELF_CONSUMPTION`, `GRID_RELIEF`), przycisk **Optymalizuj 24h** (`POST /api/v1/schedules/optimize`) z obsługą stanu ładowania i błędów.
-- [ ] **A1.2** `ScheduleKpiCards.tsx` — karty podsumowania dobowego:
+### [x] Krok A1: Panel optymalizacji 24h i karty KPI (`src/features/dashboard/`)
+- [x] **A1.1** `DashboardPage.tsx` — selektor trybu optymalizacji (`LOWEST_COST`, `MAX_SELF_CONSUMPTION`, `GRID_RELIEF`), przycisk **Optymalizuj 24h** (`POST /api/v1/schedules/optimize`) z obsługą stanu ładowania i błędów.
+- [x] **A1.2** `ScheduleKpiCards.tsx` — karty podsumowania dobowego:
   - koszt netto w **PLN** i **EUR** (wg kursu NBP),
   - produkcja z PV (`kWh`) i wskaźnik autokonsumpcji (`%`),
   - pobór z sieci i eksport do sieci (`kWh`).
-- [ ] **A1.3** Przyciski eksportu **Pobierz CSV** i **Pobierz JSON** (`GET /api/v1/schedules/{id}/export?format=...`).
+- [x] **A1.3** Przyciski eksportu **Pobierz CSV** i **Pobierz JSON** (`GET /api/v1/schedules/{id}/export?format=...`).
 
-### [ ] Krok A2: Wykresy 24h (96 slotów 15-min) w Recharts (`src/features/dashboard/`)
-- [ ] **A2.1** `EnergyFlowChart.tsx` — wykres złożony (`ComposedChart` / `AreaChart`) dla 96 kwadransów:
+### [x] Krok A2: Wykresy 24h (96 slotów 15-min) w Recharts (`src/features/dashboard/`)
+- [x] **A2.1** `EnergyFlowChart.tsx` — wykres złożony (`ComposedChart` / `AreaChart`) dla 96 kwadransów:
   - produkcja PV, zużycie bazowe + urządzenia + EV, pobór i eksport z sieci,
   - czytelny tooltip z godziną (`00:00`–`23:45`), aktywnymi urządzeniami i kosztem kwadransa.
-- [ ] **A2.2** `BatterySocChart.tsx` — wykres poziomu naładowania magazynu energii (`SoC %`) oraz mocy ładowania/rozładowania (wyświetlany, gdy profil ma magazyn energii).
-- [ ] **A2.3** `ScheduleTable.tsx` — rozwijana/filtrowalna tabela 96 slotów (opcjonalnie filtr „tylko aktywne urządzenia” / „tylko godziny szczytu”).
+- [x] **A2.2** `BatterySocChart.tsx` — wykres poziomu naładowania magazynu energii (`SoC %`) oraz mocy ładowania/rozładowania (wyświetlany, gdy profil ma magazyn energii).
+- [x] **A2.3** `ScheduleTable.tsx` — rozwijana/filtrowalna tabela 96 slotów (opcjonalnie filtr „tylko aktywne urządzenia” / „tylko godziny szczytu”).
 
 ### [ ] Krok A3: Alerty cen ujemnych i zalecenia (`src/features/dashboard/`)
 - [ ] **A3.1** `RecommendationsPanel.tsx` — czytelne karty dla każdego wariantu `NegativePriceRecommendation` (`CHARGE_BATTERY`, `CHARGE_EV`, `SHIFT_APPLIANCE`, `INCREASE_CONSUMPTION`) z oknem czasowym, minimalną ceną RCE i konkretnym opisem zalecenia.
