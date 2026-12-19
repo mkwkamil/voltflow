@@ -21,4 +21,8 @@ public interface GetScheduleQuery {
             LocalDate from,
             LocalDate to
     );
+
+    Either<DomainError, Void> deleteById(UUID scheduleId);
+
+    Either<DomainError, Void> deleteAllByProfileId(UUID householdProfileId);
 }

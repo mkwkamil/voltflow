@@ -5,6 +5,7 @@ import { ErrorBanner } from './components/ErrorBanner';
 import { Layout } from './components/Layout';
 import type { NavTab, ThemeMode } from './components/Layout';
 import { LoadingState } from './components/LoadingState';
+import { ToastProvider } from './components/ToastProvider';
 import { CompareScenariosPage } from './features/compare/CompareScenariosPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { HistoryStatsPage } from './features/history/HistoryStatsPage';
@@ -105,12 +106,23 @@ export default function App() {
     setActiveProfileId(saved.id);
   }, []);
 
+  const handleProfileDeleted = useCallback((deletedId: string) => {
+    setProfiles((prev) => {
+      const remaining = prev.filter((p) => p.id !== deletedId);
+      setActiveProfileId((current) =>
+        current === deletedId ? (remaining[0]?.id ?? null) : current,
+      );
+      return remaining;
+    });
+  }, []);
+
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
   return (
-    <Layout
+    <ToastProvider>
+      <Layout
       activeTab={activeTab}
       onTabChange={setActiveTab}
       theme={theme}
@@ -167,10 +179,12 @@ export default function App() {
               activeProfileId={activeProfileId}
               onSelectProfile={setActiveProfileId}
               onProfileSaved={handleProfileSaved}
+              onProfileDeleted={handleProfileDeleted}
             />
           )}
         </>
       )}
-    </Layout>
+      </Layout>
+    </ToastProvider>
   );
 }

@@ -90,6 +90,37 @@ public class JpaScheduleRepositoryAdapter implements ScheduleRepositoryPort {
                         mapper::toDomain));
     }
 
+    @Override
+    public Either<DomainError, Void> deleteById(UUID id) {
+        if (id == null) {
+            return Either.left(new DomainError.ValidationError("id", "Daily schedule id must not be null"));
+        }
+        return inTransaction(writeTransaction, "delete daily schedule " + id, () -> {
+            if (!repository.existsById(id)) {
+                return Either.left(new DomainError.NotFoundError(
+                        "DailySchedule", id.toString(), "Schedule not found: " + id));
+            }
+            repository.deleteById(id);
+            repository.flush();
+            return Either.right(null);
+        });
+    }
+
+    @Override
+    public Either<DomainError, Void> deleteAllByProfileId(UUID householdProfileId) {
+        if (householdProfileId == null) {
+            return Either.left(new DomainError.ValidationError(
+                    "householdProfileId", "Household profile id must not be null"));
+        }
+        return inTransaction(writeTransaction,
+                "delete schedules of profile " + householdProfileId,
+                () -> {
+                    repository.deleteByHouseholdProfileId(householdProfileId);
+                    repository.flush();
+                    return Either.right(null);
+                });
+    }
+
     private DailyScheduleEntity replaceContent(DailyScheduleEntity existing, DailySchedule schedule) {
         mapper.clearChildren(existing);
         repository.flush();

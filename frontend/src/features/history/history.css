@@ -69,9 +69,10 @@
 }
 
 .vf-export-cell {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
 }
 
 .vf-btn-xs {
@@ -79,4 +80,32 @@
   padding: 0 9px;
   font-size: 11.5px;
   border-radius: 7px;
+}
+
+.vf-history-delete-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin-left: auto;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.vf-history-delete-btn:hover:not(:disabled) {
+  background-color: var(--accent-red-soft);
+  border-color: var(--accent-red-border);
+  color: var(--accent-red);
+}
+
+.vf-history-delete-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

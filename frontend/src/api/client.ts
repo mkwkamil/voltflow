@@ -107,6 +107,21 @@ export function updateProfile(id: string, payload: SaveProfileRequest): Promise<
   });
 }
 
+export async function deleteProfile(id: string): Promise<void> {
+  const url = `${API_BASE_URL}/api/v1/profiles/${encodeURIComponent(id)}`;
+  let response: Response;
+  try {
+    response = await fetch(url, { method: 'DELETE' });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Brak połączenia z backendem';
+    throw new ApiError(0, { title: 'Błąd sieci', detail: `Nie można połączyć z ${API_BASE_URL}: ${message}` });
+  }
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+}
+
 // --- Schedules & Comparison API ---
 
 export function optimizeSchedule(payload: OptimizeScheduleRequest): Promise<DailyScheduleResponse> {
@@ -127,6 +142,37 @@ export function listSchedules(
 ): Promise<DailyScheduleResponse[]> {
   const params = new URLSearchParams({ profileId, from, to });
   return requestJson<DailyScheduleResponse[]>(`/api/v1/schedules?${params.toString()}`);
+}
+
+export async function deleteSchedule(id: string): Promise<void> {
+  const url = `${API_BASE_URL}/api/v1/schedules/${encodeURIComponent(id)}`;
+  let response: Response;
+  try {
+    response = await fetch(url, { method: 'DELETE' });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Brak połączenia z backendem';
+    throw new ApiError(0, { title: 'Błąd sieci', detail: `Nie można połączyć z ${API_BASE_URL}: ${message}` });
+  }
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+}
+
+export async function deleteSchedulesByProfile(profileId: string): Promise<void> {
+  const params = new URLSearchParams({ profileId });
+  const url = `${API_BASE_URL}/api/v1/schedules?${params.toString()}`;
+  let response: Response;
+  try {
+    response = await fetch(url, { method: 'DELETE' });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Brak połączenia z backendem';
+    throw new ApiError(0, { title: 'Błąd sieci', detail: `Nie można połączyć z ${API_BASE_URL}: ${message}` });
+  }
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
 }
 
 export function compareScenarios(

@@ -3,6 +3,7 @@ package pl.voltflow.infrastructure.adapter.in.web.profile;
 import io.vavr.control.Either;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -86,6 +87,14 @@ public class HouseholdProfileController {
                         DomainErrorHttpMapper::toErrorResponse,
                         saved -> ResponseEntity.ok(mapper.toResponse(saved))
                 );
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> delete(@PathVariable UUID id) {
+        return profileUseCase.deleteById(id).fold(
+                DomainErrorHttpMapper::toErrorResponse,
+                ignored -> ResponseEntity.noContent().build()
+        );
     }
 
     private static DomainError.NotFoundError notFound(UUID id) {

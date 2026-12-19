@@ -1,6 +1,7 @@
 package pl.voltflow.application.usecase;
 
 import io.vavr.control.Either;
+import io.vavr.control.Option;
 import org.junit.jupiter.api.Test;
 import pl.voltflow.domain.model.common.DomainError;
 import pl.voltflow.domain.model.market.NegativePriceRecommendation;
@@ -12,6 +13,8 @@ import pl.voltflow.domain.service.EnergyPriceCalculator;
 import pl.voltflow.domain.service.NegativePriceAdvisor;
 import pl.voltflow.domain.service.PvProductionCalculator;
 
+import java.math.BigDecimal;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -123,6 +126,24 @@ class OptimizeScheduleServiceTest {
         profiles.failure = null;
         schedules.failure = InMemoryPorts.externalError("POSTGRESQL");
         assertExternalError(service.optimize(command()), "POSTGRESQL");
+    }
+
+    @Test
+    void optimizeRespectsSelectedDevicesWithoutMutatingProfile() {
+        OptimizeScheduleCommand cmd = new OptimizeScheduleCommand(
+                profileId, DATE, OptimizationMode.LOWEST_COST, Option.some(Set.of()), false);
+
+        Either<DomainError, DailySchedule> result = service.optimize(cmd);
+
+        assertThat(result.isRight()).as("expected Right but got %s", result).isTrue();
+        DailySchedule schedule = result.get();
+        assertThat(schedule.slots()).allSatisfy(slot -> {
+            assertThat(slot.appliancesLoadKwh()).isEqualByComparingTo(BigDecimal.ZERO);
+            assertThat(slot.evChargeKwh()).isEqualByComparingTo(BigDecimal.ZERO);
+            assertThat(slot.activeAppliances()).isEmpty();
+        });
+        assertThat(profiles.stored.get(profileId).appliances()).hasSize(1);
+        assertThat(profiles.stored.get(profileId).evCharger().isDefined()).isTrue();
     }
 
     @Test

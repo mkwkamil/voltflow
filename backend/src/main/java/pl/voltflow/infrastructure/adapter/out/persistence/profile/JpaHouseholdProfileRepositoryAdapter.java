@@ -72,6 +72,22 @@ public class JpaHouseholdProfileRepositoryAdapter implements HouseholdProfileRep
                 () -> mapAll(repository.findAll(), mapper::toDomain));
     }
 
+    @Override
+    public Either<DomainError, Void> deleteById(UUID id) {
+        if (id == null) {
+            return Either.left(new DomainError.ValidationError("id", "Household profile id must not be null"));
+        }
+        return inTransaction(writeTransaction, "delete household profile " + id, () -> {
+            if (!repository.existsById(id)) {
+                return Either.left(new DomainError.NotFoundError(
+                        "HouseholdProfile", id.toString(), "Household profile not found: " + id));
+            }
+            repository.deleteById(id);
+            repository.flush();
+            return Either.right(null);
+        });
+    }
+
     private HouseholdProfileEntity replaceContent(HouseholdProfileEntity existing, HouseholdProfile profile) {
         mapper.clearChildren(existing);
         repository.flush();

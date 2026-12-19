@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { CheckCircle2, Home, Plus, X } from 'lucide-react';
+import { Home, Loader2, Plus, Trash2 } from 'lucide-react';
+import { deleteProfile } from '../../api/client';
 import type { ProfileResponse } from '../../api/types';
+import { ErrorBanner } from '../../components/ErrorBanner';
+import { useToast } from '../../components/toastContext';
 import { ProfileForm } from './ProfileForm';
 import './profiles.css';
 
@@ -9,6 +12,7 @@ interface ProfilesPageProps {
   activeProfileId: string | null;
   onSelectProfile: (profileId: string) => void;
   onProfileSaved: (saved: ProfileResponse) => void;
+  onProfileDeleted: (deletedId: string) => void;
 }
 
 export function ProfilesPage({
@@ -16,15 +20,37 @@ export function ProfilesPage({
   activeProfileId,
   onSelectProfile,
   onProfileSaved,
+  onProfileDeleted,
 }: ProfilesPageProps) {
+  const { showToast } = useToast();
   const [creatingNew, setCreatingNew] = useState(profiles.length === 0);
-  const [savedBanner, setSavedBanner] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<unknown>(null);
 
   const selectedProfile = creatingNew
     ? null
     : profiles.find((p) => p.id === activeProfileId) ?? profiles[0] ?? null;
 
   const formKey = creatingNew ? 'new' : (selectedProfile?.id ?? 'new');
+
+  const handleConfirmDelete = async (profile: ProfileResponse) => {
+    setDeletingId(profile.id);
+    setDeleteError(null);
+    try {
+      await deleteProfile(profile.id);
+      setConfirmDeleteId(null);
+      if (profiles.length <= 1) {
+        setCreatingNew(true);
+      }
+      showToast(`Usunięto profil „${profile.name}”.`);
+      onProfileDeleted(profile.id);
+    } catch (err) {
+      setDeleteError(err);
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   return (
     <>
@@ -41,7 +67,7 @@ export function ProfilesPage({
           type="button"
           className="vf-btn vf-btn-primary"
           onClick={() => {
-            setSavedBanner(null);
+            setConfirmDeleteId(null);
             setCreatingNew(true);
           }}
         >
@@ -50,37 +76,8 @@ export function ProfilesPage({
         </button>
       </div>
 
-      {savedBanner && (
-        <div
-          className="vf-card"
-          role="status"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            padding: '12px 16px',
-            borderColor: 'var(--accent-emerald-border)',
-            backgroundColor: 'var(--accent-emerald-soft)',
-            color: 'var(--accent-emerald)',
-            fontSize: 13,
-            fontWeight: 500,
-          }}
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-            <CheckCircle2 size={16} />
-            <span>{savedBanner}</span>
-          </span>
-          <button
-            type="button"
-            className="vf-icon-btn"
-            style={{ width: 28, height: 28, background: 'transparent', borderColor: 'transparent', color: 'var(--accent-emerald)' }}
-            aria-label="Zamknij komunikat"
-            onClick={() => setSavedBanner(null)}
-          >
-            <X size={15} />
-          </button>
-        </div>
+      {deleteError !== null && (
+        <ErrorBanner error={deleteError} onDismiss={() => setDeleteError(null)} />
       )}
 
       <div className="vf-profiles-layout">
@@ -102,46 +99,86 @@ export function ProfilesPage({
             <div className="vf-profile-list">
               {profiles.map((p) => {
                 const isActive = !creatingNew && selectedProfile?.id === p.id;
+                const isConfirming = confirmDeleteId === p.id;
+                const isDeleting = deletingId === p.id;
+
                 return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="vf-profile-item"
-                    data-active={isActive}
-                    onClick={() => {
-                      setSavedBanner(null);
-                      setCreatingNew(false);
-                      onSelectProfile(p.id);
-                    }}
-                  >
-                    <span className="vf-profile-item-title">{p.name}</span>
-                    <span className="vf-profile-item-meta tabular-nums">
-                      Baza {p.baseLoadKw} kW · {p.distributionTariff.name} · VAT{' '}
-                      {Math.round(p.vatRate * 100)}%
-                    </span>
+                  <div key={p.id} className="vf-profile-item" data-active={isActive}>
+                    <div className="vf-profile-item-top">
+                      <button
+                        type="button"
+                        className="vf-profile-select-btn"
+                        onClick={() => {
+                          setConfirmDeleteId(null);
+                          setCreatingNew(false);
+                          onSelectProfile(p.id);
+                        }}
+                      >
+                        <span className="vf-profile-item-title">{p.name}</span>
+                        <span className="vf-profile-item-meta tabular-nums">
+                          Baza {p.baseLoadKw} kW · {p.distributionTariff.name} · VAT{' '}
+                          {Math.round(p.vatRate * 100)}%
+                        </span>
+                      </button>
+
+                      <div className="vf-profile-actions">
+                        {isConfirming ? (
+                          <>
+                            <button
+                              type="button"
+                              className="vf-confirm-delete-btn"
+                              disabled={isDeleting}
+                              onClick={() => void handleConfirmDelete(p)}
+                            >
+                              {isDeleting && <Loader2 size={11} className="vf-spinner" />}
+                              Usuń
+                            </button>
+                            <button
+                              type="button"
+                              className="vf-cancel-delete-btn"
+                              disabled={isDeleting}
+                              onClick={() => setConfirmDeleteId(null)}
+                            >
+                              Anuluj
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            className="vf-delete-btn"
+                            title={`Usuń profil ${p.name}`}
+                            aria-label={`Usuń profil ${p.name}`}
+                            onClick={() => setConfirmDeleteId(p.id)}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
                     <div className="vf-profile-tags">
                       {p.pvInstallation && (
-                        <span className="vf-badge vf-badge-emerald" style={{ padding: '1px 7px', fontSize: 10.5 }}>
+                        <span className="vf-badge vf-badge-emerald vf-profile-tag">
                           PV {p.pvInstallation.peakPowerKwp} kWp
                         </span>
                       )}
                       {p.energyStorage && (
-                        <span className="vf-badge vf-badge-amber" style={{ padding: '1px 7px', fontSize: 10.5 }}>
+                        <span className="vf-badge vf-badge-amber vf-profile-tag">
                           {p.energyStorage.capacityKwh} kWh
                         </span>
                       )}
                       {p.evCharger && (
-                        <span className="vf-badge vf-badge-cyan" style={{ padding: '1px 7px', fontSize: 10.5 }}>
+                        <span className="vf-badge vf-badge-cyan vf-profile-tag">
                           EV {p.evCharger.maxPowerKw} kW
                         </span>
                       )}
                       {p.appliances.length > 0 && (
-                        <span className="vf-badge vf-badge-primary" style={{ padding: '1px 7px', fontSize: 10.5 }}>
+                        <span className="vf-badge vf-badge-primary vf-profile-tag">
                           {p.appliances.length} urz.
                         </span>
                       )}
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -154,7 +191,7 @@ export function ProfilesPage({
           profile={selectedProfile}
           onSaved={(saved, isNew) => {
             setCreatingNew(false);
-            setSavedBanner(
+            showToast(
               isNew
                 ? `Utworzono nowy profil „${saved.name}”.`
                 : `Zaktualizowano profil „${saved.name}”.`,

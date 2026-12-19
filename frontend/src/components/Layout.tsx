@@ -89,14 +89,6 @@ export function Layout({
             className="vf-brand"
             onClick={() => onTabChange('dashboard')}
           >
-            <span className="vf-brand-mark" aria-hidden="true">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M13.6 2.5L4.8 13.4H11.5L10.4 21.5L19.2 10.6H12.5L13.6 2.5Z"
-                  fill="currentColor"
-                />
-              </svg>
-            </span>
             <span className="vf-brand-name">
               Volt<span>Flow</span>
             </span>

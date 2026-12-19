@@ -77,6 +77,18 @@ final class InMemoryPorts {
         public Either<DomainError, List<HouseholdProfile>> findAll() {
             return failure != null ? Either.left(failure) : Either.right(List.copyOf(stored.values()));
         }
+
+        @Override
+        public Either<DomainError, Void> deleteById(UUID id) {
+            if (failure != null) {
+                return Either.left(failure);
+            }
+            if (stored.remove(id) == null) {
+                return Either.left(new DomainError.NotFoundError(
+                        "HouseholdProfile", id.toString(), "Household profile not found: " + id));
+            }
+            return Either.right(null);
+        }
     }
 
     static final class Schedules implements ScheduleRepositoryPort {
@@ -111,6 +123,28 @@ final class InMemoryPorts {
                     .filter(s -> !s.date().isBefore(from) && !s.date().isAfter(to))
                     .sorted((a, b) -> a.date().compareTo(b.date()))
                     .toList());
+        }
+
+        @Override
+        public Either<DomainError, Void> deleteById(UUID id) {
+            if (failure != null) {
+                return Either.left(failure);
+            }
+            boolean removed = saved.removeIf(s -> s.id().equals(id));
+            if (!removed) {
+                return Either.left(new DomainError.NotFoundError(
+                        "DailySchedule", id.toString(), "Schedule not found: " + id));
+            }
+            return Either.right(null);
+        }
+
+        @Override
+        public Either<DomainError, Void> deleteAllByProfileId(UUID profileId) {
+            if (failure != null) {
+                return Either.left(failure);
+            }
+            saved.removeIf(s -> s.householdProfileId().equals(profileId));
+            return Either.right(null);
         }
     }
 

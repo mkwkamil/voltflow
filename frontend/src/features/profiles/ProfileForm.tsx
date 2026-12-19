@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   BatteryCharging,
@@ -52,6 +52,213 @@ function slotToTime(slot: number): string {
 
 function generateId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+interface ValidationInput {
+  name: string;
+  latitude: string;
+  longitude: string;
+  baseLoadKw: string;
+  vatRatePct: string;
+  hasPv: boolean;
+  pvPeakPowerKwp: string;
+  pvEfficiency: string;
+  pvTiltDegrees: string;
+  pvAzimuthDegrees: string;
+  hasStorage: boolean;
+  capacityKwh: string;
+  maxChargePowerKw: string;
+  maxDischargePowerKw: string;
+  minSocPercent: string;
+  maxSocPercent: string;
+  initialSocPercent: string;
+  roundTripEfficiency: string;
+  hasEv: boolean;
+  evMaxPowerKw: string;
+  evTargetEnergyKwh: string;
+  evEarliestSlot: string;
+  evLatestSlot: string;
+  tariffType: TariffType;
+  tariffName: string;
+  defaultRate: string;
+  windows: TariffWindowDto[];
+  appliances: ApplianceDto[];
+  includeEmptyText: boolean;
+}
+
+function collectFieldErrors(input: ValidationInput): Record<string, string> {
+  const errors: Record<string, string> = {};
+
+  if (input.includeEmptyText && !input.name.trim()) {
+    errors.name = 'Nazwa profilu nie może być pusta.';
+  }
+
+  const lat = Number(input.latitude);
+  if (input.latitude === '' || !Number.isFinite(lat) || lat < -90 || lat > 90) {
+    errors.latitude = 'Zakres: -90 do 90';
+  }
+
+  const lon = Number(input.longitude);
+  if (input.longitude === '' || !Number.isFinite(lon) || lon < -180 || lon > 180) {
+    errors.longitude = 'Zakres: -180 do 180';
+  }
+
+  const baseLoad = Number(input.baseLoadKw);
+  if (input.baseLoadKw === '' || !Number.isFinite(baseLoad) || baseLoad < 0) {
+    errors.baseLoadKw = 'Musi być ≥ 0';
+  }
+
+  const vatPct = Number(input.vatRatePct);
+  if (input.vatRatePct === '' || !Number.isFinite(vatPct) || vatPct < 0 || vatPct > 100) {
+    errors.vatRatePct = 'Zakres: 0–100%';
+  }
+
+  if (input.hasPv) {
+    const peak = Number(input.pvPeakPowerKwp);
+    if (input.pvPeakPowerKwp === '' || !Number.isFinite(peak) || peak <= 0) {
+      errors.pvPeakPowerKwp = 'Musi być > 0';
+    }
+    const eff = Number(input.pvEfficiency);
+    if (input.pvEfficiency === '' || !Number.isFinite(eff) || eff <= 0 || eff > 1) {
+      errors.pvEfficiency = 'Zakres: (0, 1]';
+    }
+    const tilt = Number(input.pvTiltDegrees);
+    if (input.pvTiltDegrees === '' || !Number.isFinite(tilt) || tilt < 0 || tilt > 90) {
+      errors.pvTiltDegrees = 'Zakres: 0°–90°';
+    }
+    const az = Number(input.pvAzimuthDegrees);
+    if (input.pvAzimuthDegrees === '' || !Number.isFinite(az) || az < 0 || az > 360) {
+      errors.pvAzimuthDegrees = 'Zakres: 0°–360°';
+    }
+  }
+
+  if (input.hasStorage) {
+    const cap = Number(input.capacityKwh);
+    const maxChg = Number(input.maxChargePowerKw);
+    const maxDis = Number(input.maxDischargePowerKw);
+    const minSoc = Number(input.minSocPercent);
+    const maxSoc = Number(input.maxSocPercent);
+    const initSoc = Number(input.initialSocPercent);
+    const rtEff = Number(input.roundTripEfficiency);
+
+    if (input.capacityKwh === '' || !Number.isFinite(cap) || cap <= 0) {
+      errors.capacityKwh = 'Musi być > 0';
+    }
+    if (input.maxChargePowerKw === '' || !Number.isFinite(maxChg) || maxChg <= 0) {
+      errors.maxChargePowerKw = 'Musi być > 0';
+    }
+    if (input.maxDischargePowerKw === '' || !Number.isFinite(maxDis) || maxDis <= 0) {
+      errors.maxDischargePowerKw = 'Musi być > 0';
+    }
+    if (input.roundTripEfficiency === '' || !Number.isFinite(rtEff) || rtEff <= 0 || rtEff > 1) {
+      errors.roundTripEfficiency = 'Zakres: (0, 1]';
+    }
+    if (input.minSocPercent === '' || !Number.isFinite(minSoc) || minSoc < 0 || minSoc > 99) {
+      errors.minSocPercent = 'Zakres: 0–99%';
+    } else if (Number.isFinite(maxSoc) && minSoc >= maxSoc) {
+      errors.minSocPercent = 'Musi być < SoC max';
+    }
+    if (input.maxSocPercent === '' || !Number.isFinite(maxSoc) || maxSoc < 1 || maxSoc > 100) {
+      errors.maxSocPercent = 'Zakres: 1–100%';
+    } else if (Number.isFinite(minSoc) && maxSoc <= minSoc) {
+      errors.maxSocPercent = 'Musi być > SoC min';
+    }
+    if (
+      input.initialSocPercent === '' ||
+      !Number.isFinite(initSoc) ||
+      initSoc < minSoc ||
+      initSoc > maxSoc
+    ) {
+      errors.initialSocPercent = 'Musi być między min a max';
+    }
+  }
+
+  if (input.hasEv) {
+    const maxP = Number(input.evMaxPowerKw);
+    const target = Number(input.evTargetEnergyKwh);
+    const start = Math.round(Number(input.evEarliestSlot));
+    const end = Math.round(Number(input.evLatestSlot));
+
+    if (input.evMaxPowerKw === '' || !Number.isFinite(maxP) || maxP <= 0) {
+      errors.evMaxPowerKw = 'Musi być > 0';
+    }
+    if (input.evTargetEnergyKwh === '' || !Number.isFinite(target) || target <= 0) {
+      errors.evTargetEnergyKwh = 'Musi być > 0';
+    }
+    if (input.evEarliestSlot === '' || !Number.isFinite(start) || start < 0 || start > 95) {
+      errors.evEarliestSlot = 'Zakres: 0–95';
+    } else if (Number.isFinite(end) && start > end) {
+      errors.evEarliestSlot = 'Musi być ≤ koniec';
+    }
+    if (input.evLatestSlot === '' || !Number.isFinite(end) || end < 0 || end > 95) {
+      errors.evLatestSlot = 'Zakres: 0–95';
+    } else if (Number.isFinite(start) && end < start) {
+      errors.evLatestSlot = 'Musi być ≥ start';
+    }
+  }
+
+  if (input.includeEmptyText && !input.tariffName.trim()) {
+    errors.tariffName = 'Nazwa taryfy nie może być pusta.';
+  }
+
+  const defRate = Number(input.defaultRate);
+  if (input.defaultRate === '' || !Number.isFinite(defRate) || defRate < 0) {
+    errors.defaultRate = 'Musi być ≥ 0';
+  }
+
+  if (input.tariffType === 'ZONE') {
+    if (input.includeEmptyText && input.windows.length === 0) {
+      errors.tariffWindows = 'Taryfa strefowa wymaga co najmniej jednego okna.';
+    }
+    for (let i = 0; i < input.windows.length; i++) {
+      const w = input.windows[i];
+      if (!Number.isFinite(w.startSlot) || w.startSlot < 0 || w.startSlot > 95) {
+        errors[`windows.${i}.startSlot`] = 'Zakres: 0–95';
+      } else if (w.startSlot > w.endSlot) {
+        errors[`windows.${i}.startSlot`] = 'Musi być ≤ koniec';
+      }
+      if (!Number.isFinite(w.endSlot) || w.endSlot < 0 || w.endSlot > 95) {
+        errors[`windows.${i}.endSlot`] = 'Zakres: 0–95';
+      } else if (w.endSlot < w.startSlot) {
+        errors[`windows.${i}.endSlot`] = 'Musi być ≥ start';
+      }
+      if (!Number.isFinite(w.ratePlnPerKwh) || w.ratePlnPerKwh < 0) {
+        errors[`windows.${i}.ratePlnPerKwh`] = 'Musi być ≥ 0';
+      }
+    }
+  }
+
+  for (let i = 0; i < input.appliances.length; i++) {
+    const a = input.appliances[i];
+    if (input.includeEmptyText && !a.name.trim()) {
+      errors[`appliances.${i}.name`] = 'Podaj nazwę';
+    }
+    if (!Number.isFinite(a.powerKw) || a.powerKw <= 0) {
+      errors[`appliances.${i}.powerKw`] = 'Musi być > 0';
+    }
+    const windowLength = a.latestEndSlot - a.earliestStartSlot + 1;
+    if (!Number.isFinite(a.durationSlots) || a.durationSlots < 1) {
+      errors[`appliances.${i}.durationSlots`] = 'Min. 1 slot';
+    } else if (windowLength >= 1 && a.durationSlots > windowLength) {
+      errors[`appliances.${i}.durationSlots`] = `Max ${windowLength} w oknie`;
+    }
+    if (
+      !Number.isFinite(a.earliestStartSlot) ||
+      a.earliestStartSlot < 0 ||
+      a.earliestStartSlot > 95
+    ) {
+      errors[`appliances.${i}.earliestStartSlot`] = 'Zakres: 0–95';
+    } else if (a.earliestStartSlot > a.latestEndSlot) {
+      errors[`appliances.${i}.earliestStartSlot`] = 'Musi być ≤ koniec';
+    }
+    if (!Number.isFinite(a.latestEndSlot) || a.latestEndSlot < 0 || a.latestEndSlot > 95) {
+      errors[`appliances.${i}.latestEndSlot`] = 'Zakres: 0–95';
+    } else if (a.latestEndSlot < a.earliestStartSlot) {
+      errors[`appliances.${i}.latestEndSlot`] = 'Musi być ≥ start';
+    }
+  }
+
+  return errors;
 }
 
 export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
@@ -134,8 +341,75 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
   );
 
   // UI state
+  const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
+
+  const fieldErrors = useMemo(
+    () =>
+      collectFieldErrors({
+        name,
+        latitude,
+        longitude,
+        baseLoadKw,
+        vatRatePct,
+        hasPv,
+        pvPeakPowerKwp,
+        pvEfficiency,
+        pvTiltDegrees,
+        pvAzimuthDegrees,
+        hasStorage,
+        capacityKwh,
+        maxChargePowerKw,
+        maxDischargePowerKw,
+        minSocPercent,
+        maxSocPercent,
+        initialSocPercent,
+        roundTripEfficiency,
+        hasEv,
+        evMaxPowerKw,
+        evTargetEnergyKwh,
+        evEarliestSlot,
+        evLatestSlot,
+        tariffType,
+        tariffName,
+        defaultRate,
+        windows,
+        appliances,
+        includeEmptyText: submitted,
+      }),
+    [
+      name,
+      latitude,
+      longitude,
+      baseLoadKw,
+      vatRatePct,
+      hasPv,
+      pvPeakPowerKwp,
+      pvEfficiency,
+      pvTiltDegrees,
+      pvAzimuthDegrees,
+      hasStorage,
+      capacityKwh,
+      maxChargePowerKw,
+      maxDischargePowerKw,
+      minSocPercent,
+      maxSocPercent,
+      initialSocPercent,
+      roundTripEfficiency,
+      hasEv,
+      evMaxPowerKw,
+      evTargetEnergyKwh,
+      evEarliestSlot,
+      evLatestSlot,
+      tariffType,
+      tariffName,
+      defaultRate,
+      windows,
+      appliances,
+      submitted,
+    ],
+  );
 
   const handleTariffTypeChange = (nextType: TariffType) => {
     setTariffType(nextType);
@@ -193,192 +467,100 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
     setAppliances((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const buildAndValidatePayload = (): { payload?: SaveProfileRequest; validationError?: string } => {
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      return { validationError: 'Nazwa profilu domu nie może być pusta.' };
-    }
-
-    const lat = Number(latitude);
-    const lon = Number(longitude);
-    if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
-      return { validationError: 'Szerokość geograficzna musi mieścić się w zakresie [-90, 90].' };
-    }
-    if (!Number.isFinite(lon) || lon < -180 || lon > 180) {
-      return { validationError: 'Długość geograficzna musi mieścić się w zakresie [-180, 180].' };
-    }
-
-    const baseLoad = Number(baseLoadKw);
-    if (!Number.isFinite(baseLoad) || baseLoad < 0) {
-      return { validationError: 'Zużycie bazowe (kW) musi być liczbą nieujemną.' };
-    }
-
-    const vat = Number(vatRatePct) / 100;
-    if (!Number.isFinite(vat) || vat < 0 || vat > 1) {
-      return { validationError: 'Stawka VAT musi mieścić się w zakresie 0% – 100%.' };
-    }
-
-    let pvInstallation: SaveProfileRequest['pvInstallation'] = null;
-    if (hasPv) {
-      const peak = Number(pvPeakPowerKwp);
-      const eff = Number(pvEfficiency);
-      const tilt = Number(pvTiltDegrees);
-      const az = Number(pvAzimuthDegrees);
-      if (!Number.isFinite(peak) || peak <= 0) {
-        return { validationError: 'Moc instalacji PV (kWp) musi być większa od 0.' };
-      }
-      if (!Number.isFinite(eff) || eff <= 0 || eff > 1) {
-        return { validationError: 'Sprawność PV musi mieścić się w zakresie (0, 1].' };
-      }
-      if (!Number.isFinite(tilt) || tilt < 0 || tilt > 90) {
-        return { validationError: 'Nachylenie paneli PV musi mieścić się w zakresie 0° – 90°.' };
-      }
-      if (!Number.isFinite(az) || az < 0 || az > 360) {
-        return { validationError: 'Azymut paneli PV musi mieścić się w zakresie 0° – 360°.' };
-      }
-      pvInstallation = {
-        peakPowerKwp: peak,
-        efficiency: eff,
-        tiltDegrees: Math.round(tilt),
-        azimuthDegrees: Math.round(az),
-      };
-    }
-
-    let energyStorage: SaveProfileRequest['energyStorage'] = null;
-    if (hasStorage) {
-      const cap = Number(capacityKwh);
-      const maxChg = Number(maxChargePowerKw);
-      const maxDis = Number(maxDischargePowerKw);
-      const minSoc = Number(minSocPercent);
-      const maxSoc = Number(maxSocPercent);
-      const initSoc = Number(initialSocPercent);
-      const rtEff = Number(roundTripEfficiency);
-      if (cap <= 0 || maxChg <= 0 || maxDis <= 0) {
-        return { validationError: 'Pojemność i moce magazynu energii muszą być większe od 0.' };
-      }
-      if (minSoc < 0 || maxSoc > 100 || minSoc >= maxSoc) {
-        return { validationError: 'Dla magazynu energii musi zachodzić 0 ≤ SoC min < SoC max ≤ 100.' };
-      }
-      if (initSoc < minSoc || initSoc > maxSoc) {
-        return { validationError: 'Początkowy SoC magazynu musi mieścić się między SoC min a SoC max.' };
-      }
-      if (!Number.isFinite(rtEff) || rtEff <= 0 || rtEff > 1) {
-        return { validationError: 'Sprawność magazynu (round-trip) musi mieścić się w zakresie (0, 1].' };
-      }
-      energyStorage = {
-        capacityKwh: cap,
-        maxChargePowerKw: maxChg,
-        maxDischargePowerKw: maxDis,
-        minSocPercent: minSoc,
-        maxSocPercent: maxSoc,
-        initialSocPercent: initSoc,
-        roundTripEfficiency: rtEff,
-      };
-    }
-
-    let evCharger: SaveProfileRequest['evCharger'] = null;
-    if (hasEv) {
-      const maxP = Number(evMaxPowerKw);
-      const target = Number(evTargetEnergyKwh);
-      const start = Math.round(Number(evEarliestSlot));
-      const end = Math.round(Number(evLatestSlot));
-      if (maxP <= 0 || target <= 0) {
-        return { validationError: 'Moc ładowarki EV i docelowa energia muszą być większe od 0.' };
-      }
-      if (start < 0 || end > 95 || start > end) {
-        return { validationError: 'Okno czasowe ładowarki EV musi spełniać 0 ≤ start ≤ koniec ≤ 95.' };
-      }
-      evCharger = {
-        maxPowerKw: maxP,
-        targetEnergyKwh: target,
-        earliestStartSlot: start,
-        latestEndSlot: end,
-      };
-    }
-
-    const trimmedTariffName = tariffName.trim();
-    const defRate = Number(defaultRate);
-    if (!trimmedTariffName) {
-      return { validationError: 'Nazwa taryfy dystrybucyjnej nie może być pusta.' };
-    }
-    if (!Number.isFinite(defRate) || defRate < 0) {
-      return { validationError: 'Domyślna stawka dystrybucji nie może być ujemna.' };
-    }
-
-    if (tariffType === 'ZONE') {
-      if (windows.length === 0) {
-        return { validationError: 'Taryfa strefowa (ZONE) wymaga co najmniej jednego okna czasowego.' };
-      }
-      for (let i = 0; i < windows.length; i++) {
-        const w = windows[i];
-        if (w.startSlot < 0 || w.endSlot > 95 || w.startSlot > w.endSlot) {
-          return {
-            validationError: `Okno taryfowe #${i + 1} musi mieć sloty w zakresie 0–95 (start ≤ koniec).`,
-          };
-        }
-        if (!Number.isFinite(w.ratePlnPerKwh) || w.ratePlnPerKwh < 0) {
-          return { validationError: `Stawka w oknie taryfowym #${i + 1} nie może być ujemna.` };
-        }
-      }
-    }
-
-    for (let i = 0; i < appliances.length; i++) {
-      const a = appliances[i];
-      if (!a.name.trim()) {
-        return { validationError: `Urządzenie #${i + 1} musi mieć nazwę.` };
-      }
-      if (!Number.isFinite(a.powerKw) || a.powerKw <= 0) {
-        return { validationError: `Moc urządzenia „${a.name}” musi być większa od 0.` };
-      }
-      if (a.durationSlots < 1) {
-        return { validationError: `Czas trwania urządzenia „${a.name}” musi wynosić min. 1 slot.` };
-      }
-      if (a.earliestStartSlot < 0 || a.latestEndSlot > 95 || a.earliestStartSlot > a.latestEndSlot) {
-        return {
-          validationError: `Okno urządzenia „${a.name}” musi mieć sloty w zakresie 0–95 (start ≤ koniec).`,
-        };
-      }
-      const windowLength = a.latestEndSlot - a.earliestStartSlot + 1;
-      if (a.durationSlots > windowLength) {
-        return {
-          validationError: `Urządzenie „${a.name}” wymaga ${a.durationSlots} slotów, ale okno ma tylko ${windowLength}.`,
-        };
-      }
-    }
-
-    return {
-      payload: {
-        name: trimmedName,
-        location: { latitude: lat, longitude: lon },
-        baseLoadKw: baseLoad,
-        pvInstallation,
-        energyStorage,
-        evCharger,
-        appliances: appliances.map((a) => ({
-          ...a,
-          id: a.id.trim() || generateId('app'),
-          name: a.name.trim(),
-        })),
-        distributionTariff: {
-          type: tariffType,
-          name: trimmedTariffName,
-          defaultRatePlnPerKwh: defRate,
-          windows: tariffType === 'ZONE' ? windows : [],
-        },
-        vatRate: vat,
-      },
-    };
-  };
-
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    setSubmitted(true);
     setError(null);
 
-    const { payload, validationError } = buildAndValidatePayload();
-    if (validationError || !payload) {
-      setError(new Error(validationError ?? 'Nieprawidłowe dane formularza.'));
+    const submitErrors = collectFieldErrors({
+      name,
+      latitude,
+      longitude,
+      baseLoadKw,
+      vatRatePct,
+      hasPv,
+      pvPeakPowerKwp,
+      pvEfficiency,
+      pvTiltDegrees,
+      pvAzimuthDegrees,
+      hasStorage,
+      capacityKwh,
+      maxChargePowerKw,
+      maxDischargePowerKw,
+      minSocPercent,
+      maxSocPercent,
+      initialSocPercent,
+      roundTripEfficiency,
+      hasEv,
+      evMaxPowerKw,
+      evTargetEnergyKwh,
+      evEarliestSlot,
+      evLatestSlot,
+      tariffType,
+      tariffName,
+      defaultRate,
+      windows,
+      appliances,
+      includeEmptyText: true,
+    });
+
+    const errorCount = Object.keys(submitErrors).length;
+    if (errorCount > 0) {
+      setError(
+        new Error(
+          errorCount === 1
+            ? 'Popraw podświetlone pole przed zapisaniem profilu.'
+            : `Popraw podświetlone pola (${errorCount}) przed zapisaniem profilu.`,
+        ),
+      );
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+
+    const payload: SaveProfileRequest = {
+      name: name.trim(),
+      location: { latitude: Number(latitude), longitude: Number(longitude) },
+      baseLoadKw: Number(baseLoadKw),
+      pvInstallation: hasPv
+        ? {
+            peakPowerKwp: Number(pvPeakPowerKwp),
+            efficiency: Number(pvEfficiency),
+            tiltDegrees: Math.round(Number(pvTiltDegrees)),
+            azimuthDegrees: Math.round(Number(pvAzimuthDegrees)),
+          }
+        : null,
+      energyStorage: hasStorage
+        ? {
+            capacityKwh: Number(capacityKwh),
+            maxChargePowerKw: Number(maxChargePowerKw),
+            maxDischargePowerKw: Number(maxDischargePowerKw),
+            minSocPercent: Number(minSocPercent),
+            maxSocPercent: Number(maxSocPercent),
+            initialSocPercent: Number(initialSocPercent),
+            roundTripEfficiency: Number(roundTripEfficiency),
+          }
+        : null,
+      evCharger: hasEv
+        ? {
+            maxPowerKw: Number(evMaxPowerKw),
+            targetEnergyKwh: Number(evTargetEnergyKwh),
+            earliestStartSlot: Math.round(Number(evEarliestSlot)),
+            latestEndSlot: Math.round(Number(evLatestSlot)),
+          }
+        : null,
+      appliances: appliances.map((a) => ({
+        ...a,
+        id: a.id.trim() || generateId('app'),
+        name: a.name.trim(),
+      })),
+      distributionTariff: {
+        type: tariffType,
+        name: tariffName.trim(),
+        defaultRatePlnPerKwh: Number(defaultRate),
+        windows: tariffType === 'ZONE' ? windows : [],
+      },
+      vatRate: Number(vatRatePct) / 100,
+    };
 
     const isNew = profile === null;
     setSaving(true);
@@ -406,35 +588,46 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
             Dane podstawowe i lokalizacja
           </h2>
           <div className="vf-preset-row">
-            {CITY_PRESETS.map((city) => (
-              <button
-                key={city.label}
-                type="button"
-                className="vf-preset-chip"
-                onClick={() => {
-                  setLatitude(String(city.latitude));
-                  setLongitude(String(city.longitude));
-                  if (!name.trim()) {
-                    setName(`Dom ${city.label}`);
-                  }
-                }}
-              >
-                {city.label}
-              </button>
-            ))}
+            {CITY_PRESETS.map((city) => {
+              const isSelected =
+                Number(latitude) === city.latitude && Number(longitude) === city.longitude;
+              return (
+                <button
+                  key={city.label}
+                  type="button"
+                  className="vf-preset-chip"
+                  data-active={isSelected}
+                  onClick={() => {
+                    setLatitude(String(city.latitude));
+                    setLongitude(String(city.longitude));
+                    const trimmed = name.trim();
+                    const isPresetName =
+                      trimmed === '' ||
+                      CITY_PRESETS.some((preset) => `Dom ${preset.label}` === trimmed);
+                    if (isPresetName) {
+                      setName(`Dom ${city.label}`);
+                    }
+                  }}
+                >
+                  {city.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="vf-form-grid">
-          <label className="vf-field" style={{ gridColumn: 'span 2' }}>
+        <div className="vf-basic-grid">
+          <label className="vf-field">
             <span className="vf-label">Nazwa profilu</span>
             <input
               type="text"
               className="vf-input"
               placeholder="np. Dom Warszawa"
               value={name}
+              aria-invalid={Boolean(fieldErrors.name)}
               onChange={(e) => setName(e.target.value)}
             />
+            {fieldErrors.name && <span className="vf-field-error">{fieldErrors.name}</span>}
           </label>
           <label className="vf-field">
             <span className="vf-label">Szerokość geog. (lat)</span>
@@ -443,8 +636,10 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
               step="0.0001"
               className="vf-input tabular-nums"
               value={latitude}
+              aria-invalid={Boolean(fieldErrors.latitude)}
               onChange={(e) => setLatitude(e.target.value)}
             />
+            {fieldErrors.latitude && <span className="vf-field-error">{fieldErrors.latitude}</span>}
           </label>
           <label className="vf-field">
             <span className="vf-label">Długość geog. (lon)</span>
@@ -453,8 +648,12 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
               step="0.0001"
               className="vf-input tabular-nums"
               value={longitude}
+              aria-invalid={Boolean(fieldErrors.longitude)}
               onChange={(e) => setLongitude(e.target.value)}
             />
+            {fieldErrors.longitude && (
+              <span className="vf-field-error">{fieldErrors.longitude}</span>
+            )}
           </label>
           <label className="vf-field">
             <span className="vf-label">Zużycie bazowe (kW)</span>
@@ -464,8 +663,12 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
               min="0"
               className="vf-input tabular-nums"
               value={baseLoadKw}
+              aria-invalid={Boolean(fieldErrors.baseLoadKw)}
               onChange={(e) => setBaseLoadKw(e.target.value)}
             />
+            {fieldErrors.baseLoadKw && (
+              <span className="vf-field-error">{fieldErrors.baseLoadKw}</span>
+            )}
           </label>
           <label className="vf-field">
             <span className="vf-label">Stawka VAT (%)</span>
@@ -476,8 +679,12 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
               max="100"
               className="vf-input tabular-nums"
               value={vatRatePct}
+              aria-invalid={Boolean(fieldErrors.vatRatePct)}
               onChange={(e) => setVatRatePct(e.target.value)}
             />
+            {fieldErrors.vatRatePct && (
+              <span className="vf-field-error">{fieldErrors.vatRatePct}</span>
+            )}
           </label>
         </div>
       </section>
@@ -509,8 +716,12 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                 min="0.1"
                 className="vf-input tabular-nums"
                 value={pvPeakPowerKwp}
+                aria-invalid={Boolean(fieldErrors.pvPeakPowerKwp)}
                 onChange={(e) => setPvPeakPowerKwp(e.target.value)}
               />
+              {fieldErrors.pvPeakPowerKwp && (
+                <span className="vf-field-error">{fieldErrors.pvPeakPowerKwp}</span>
+              )}
             </label>
             <label className="vf-field">
               <span className="vf-label">Sprawność (0–1)</span>
@@ -521,8 +732,12 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                 max="1"
                 className="vf-input tabular-nums"
                 value={pvEfficiency}
+                aria-invalid={Boolean(fieldErrors.pvEfficiency)}
                 onChange={(e) => setPvEfficiency(e.target.value)}
               />
+              {fieldErrors.pvEfficiency && (
+                <span className="vf-field-error">{fieldErrors.pvEfficiency}</span>
+              )}
             </label>
             <label className="vf-field">
               <span className="vf-label">Nachylenie (°)</span>
@@ -532,9 +747,14 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                 max="90"
                 className="vf-input tabular-nums"
                 value={pvTiltDegrees}
+                aria-invalid={Boolean(fieldErrors.pvTiltDegrees)}
                 onChange={(e) => setPvTiltDegrees(e.target.value)}
               />
-              <span className="vf-field-hint">0° poziom, 90° pion</span>
+              {fieldErrors.pvTiltDegrees ? (
+                <span className="vf-field-error">{fieldErrors.pvTiltDegrees}</span>
+              ) : (
+                <span className="vf-field-hint">0° poziom, 90° pion</span>
+              )}
             </label>
             <label className="vf-field">
               <span className="vf-label">Azymut (°)</span>
@@ -544,9 +764,14 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                 max="360"
                 className="vf-input tabular-nums"
                 value={pvAzimuthDegrees}
+                aria-invalid={Boolean(fieldErrors.pvAzimuthDegrees)}
                 onChange={(e) => setPvAzimuthDegrees(e.target.value)}
               />
-              <span className="vf-field-hint">180° = południe</span>
+              {fieldErrors.pvAzimuthDegrees ? (
+                <span className="vf-field-error">{fieldErrors.pvAzimuthDegrees}</span>
+              ) : (
+                <span className="vf-field-hint">180° = południe</span>
+              )}
             </label>
           </div>
         )}
@@ -579,8 +804,12 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                 min="0.5"
                 className="vf-input tabular-nums"
                 value={capacityKwh}
+                aria-invalid={Boolean(fieldErrors.capacityKwh)}
                 onChange={(e) => setCapacityKwh(e.target.value)}
               />
+              {fieldErrors.capacityKwh && (
+                <span className="vf-field-error">{fieldErrors.capacityKwh}</span>
+              )}
             </label>
             <label className="vf-field">
               <span className="vf-label">Max moc ładowania (kW)</span>
@@ -590,8 +819,12 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                 min="0.1"
                 className="vf-input tabular-nums"
                 value={maxChargePowerKw}
+                aria-invalid={Boolean(fieldErrors.maxChargePowerKw)}
                 onChange={(e) => setMaxChargePowerKw(e.target.value)}
               />
+              {fieldErrors.maxChargePowerKw && (
+                <span className="vf-field-error">{fieldErrors.maxChargePowerKw}</span>
+              )}
             </label>
             <label className="vf-field">
               <span className="vf-label">Max moc rozład. (kW)</span>
@@ -601,8 +834,12 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                 min="0.1"
                 className="vf-input tabular-nums"
                 value={maxDischargePowerKw}
+                aria-invalid={Boolean(fieldErrors.maxDischargePowerKw)}
                 onChange={(e) => setMaxDischargePowerKw(e.target.value)}
               />
+              {fieldErrors.maxDischargePowerKw && (
+                <span className="vf-field-error">{fieldErrors.maxDischargePowerKw}</span>
+              )}
             </label>
             <label className="vf-field">
               <span className="vf-label">Sprawność round-trip</span>
@@ -613,8 +850,12 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                 max="1"
                 className="vf-input tabular-nums"
                 value={roundTripEfficiency}
+                aria-invalid={Boolean(fieldErrors.roundTripEfficiency)}
                 onChange={(e) => setRoundTripEfficiency(e.target.value)}
               />
+              {fieldErrors.roundTripEfficiency && (
+                <span className="vf-field-error">{fieldErrors.roundTripEfficiency}</span>
+              )}
             </label>
             <label className="vf-field">
               <span className="vf-label">SoC min (%)</span>
@@ -624,8 +865,12 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                 max="99"
                 className="vf-input tabular-nums"
                 value={minSocPercent}
+                aria-invalid={Boolean(fieldErrors.minSocPercent)}
                 onChange={(e) => setMinSocPercent(e.target.value)}
               />
+              {fieldErrors.minSocPercent && (
+                <span className="vf-field-error">{fieldErrors.minSocPercent}</span>
+              )}
             </label>
             <label className="vf-field">
               <span className="vf-label">SoC max (%)</span>
@@ -635,8 +880,12 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                 max="100"
                 className="vf-input tabular-nums"
                 value={maxSocPercent}
+                aria-invalid={Boolean(fieldErrors.maxSocPercent)}
                 onChange={(e) => setMaxSocPercent(e.target.value)}
               />
+              {fieldErrors.maxSocPercent && (
+                <span className="vf-field-error">{fieldErrors.maxSocPercent}</span>
+              )}
             </label>
             <label className="vf-field">
               <span className="vf-label">SoC początkowy (%)</span>
@@ -646,8 +895,12 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                 max="100"
                 className="vf-input tabular-nums"
                 value={initialSocPercent}
+                aria-invalid={Boolean(fieldErrors.initialSocPercent)}
                 onChange={(e) => setInitialSocPercent(e.target.value)}
               />
+              {fieldErrors.initialSocPercent && (
+                <span className="vf-field-error">{fieldErrors.initialSocPercent}</span>
+              )}
             </label>
           </div>
         )}
@@ -680,8 +933,12 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                 min="0.1"
                 className="vf-input tabular-nums"
                 value={evMaxPowerKw}
+                aria-invalid={Boolean(fieldErrors.evMaxPowerKw)}
                 onChange={(e) => setEvMaxPowerKw(e.target.value)}
               />
+              {fieldErrors.evMaxPowerKw && (
+                <span className="vf-field-error">{fieldErrors.evMaxPowerKw}</span>
+              )}
             </label>
             <label className="vf-field">
               <span className="vf-label">Docelowa energia (kWh)</span>
@@ -691,8 +948,12 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                 min="0.5"
                 className="vf-input tabular-nums"
                 value={evTargetEnergyKwh}
+                aria-invalid={Boolean(fieldErrors.evTargetEnergyKwh)}
                 onChange={(e) => setEvTargetEnergyKwh(e.target.value)}
               />
+              {fieldErrors.evTargetEnergyKwh && (
+                <span className="vf-field-error">{fieldErrors.evTargetEnergyKwh}</span>
+              )}
             </label>
             <label className="vf-field">
               <span className="vf-label">Najwcześniej (slot 0–95)</span>
@@ -702,11 +963,16 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                 max="95"
                 className="vf-input tabular-nums"
                 value={evEarliestSlot}
+                aria-invalid={Boolean(fieldErrors.evEarliestSlot)}
                 onChange={(e) => setEvEarliestSlot(e.target.value)}
               />
-              <span className="vf-field-hint tabular-nums">
-                Godzina: {slotToTime(Number(evEarliestSlot))}
-              </span>
+              {fieldErrors.evEarliestSlot ? (
+                <span className="vf-field-error">{fieldErrors.evEarliestSlot}</span>
+              ) : (
+                <span className="vf-field-hint tabular-nums">
+                  Godzina: {slotToTime(Number(evEarliestSlot))}
+                </span>
+              )}
             </label>
             <label className="vf-field">
               <span className="vf-label">Najpóźniej (slot 0–95)</span>
@@ -716,11 +982,16 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                 max="95"
                 className="vf-input tabular-nums"
                 value={evLatestSlot}
+                aria-invalid={Boolean(fieldErrors.evLatestSlot)}
                 onChange={(e) => setEvLatestSlot(e.target.value)}
               />
-              <span className="vf-field-hint tabular-nums">
-                Godzina: {slotToTime(Number(evLatestSlot))}
-              </span>
+              {fieldErrors.evLatestSlot ? (
+                <span className="vf-field-error">{fieldErrors.evLatestSlot}</span>
+              ) : (
+                <span className="vf-field-hint tabular-nums">
+                  Godzina: {slotToTime(Number(evLatestSlot))}
+                </span>
+              )}
             </label>
           </div>
         )}
@@ -763,8 +1034,12 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
               type="text"
               className="vf-input"
               value={tariffName}
+              aria-invalid={Boolean(fieldErrors.tariffName)}
               onChange={(e) => setTariffName(e.target.value)}
             />
+            {fieldErrors.tariffName && (
+              <span className="vf-field-error">{fieldErrors.tariffName}</span>
+            )}
           </label>
           <label className="vf-field">
             <span className="vf-label">Stawka domyślna (PLN/kWh)</span>
@@ -774,10 +1049,18 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
               min="0"
               className="vf-input tabular-nums"
               value={defaultRate}
+              aria-invalid={Boolean(fieldErrors.defaultRate)}
               onChange={(e) => setDefaultRate(e.target.value)}
             />
+            {fieldErrors.defaultRate && (
+              <span className="vf-field-error">{fieldErrors.defaultRate}</span>
+            )}
           </label>
         </div>
+
+        {fieldErrors.tariffWindows && (
+          <span className="vf-field-error">{fieldErrors.tariffWindows}</span>
+        )}
 
         {tariffType === 'ZONE' && (
           <div className="vf-subitem-list">
@@ -804,9 +1087,16 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                       max="95"
                       className="vf-input tabular-nums"
                       value={win.startSlot}
+                      aria-invalid={Boolean(fieldErrors[`windows.${idx}.startSlot`])}
                       onChange={(e) => updateWindow(idx, { startSlot: Number(e.target.value) })}
                     />
-                    <span className="vf-field-hint tabular-nums">{slotToTime(win.startSlot)}</span>
+                    {fieldErrors[`windows.${idx}.startSlot`] ? (
+                      <span className="vf-field-error">
+                        {fieldErrors[`windows.${idx}.startSlot`]}
+                      </span>
+                    ) : (
+                      <span className="vf-field-hint tabular-nums">{slotToTime(win.startSlot)}</span>
+                    )}
                   </label>
                   <label className="vf-field">
                     <span className="vf-label">Slot końcowy</span>
@@ -816,9 +1106,16 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                       max="95"
                       className="vf-input tabular-nums"
                       value={win.endSlot}
+                      aria-invalid={Boolean(fieldErrors[`windows.${idx}.endSlot`])}
                       onChange={(e) => updateWindow(idx, { endSlot: Number(e.target.value) })}
                     />
-                    <span className="vf-field-hint tabular-nums">{slotToTime(win.endSlot)}</span>
+                    {fieldErrors[`windows.${idx}.endSlot`] ? (
+                      <span className="vf-field-error">
+                        {fieldErrors[`windows.${idx}.endSlot`]}
+                      </span>
+                    ) : (
+                      <span className="vf-field-hint tabular-nums">{slotToTime(win.endSlot)}</span>
+                    )}
                   </label>
                   <label className="vf-field">
                     <span className="vf-label">Stawka (PLN/kWh)</span>
@@ -828,10 +1125,16 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                       min="0"
                       className="vf-input tabular-nums"
                       value={win.ratePlnPerKwh}
+                      aria-invalid={Boolean(fieldErrors[`windows.${idx}.ratePlnPerKwh`])}
                       onChange={(e) =>
                         updateWindow(idx, { ratePlnPerKwh: Number(e.target.value) })
                       }
                     />
+                    {fieldErrors[`windows.${idx}.ratePlnPerKwh`] && (
+                      <span className="vf-field-error">
+                        {fieldErrors[`windows.${idx}.ratePlnPerKwh`]}
+                      </span>
+                    )}
                   </label>
                 </div>
               </div>
@@ -920,8 +1223,14 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                       type="text"
                       className="vf-input"
                       value={app.name}
+                      aria-invalid={Boolean(fieldErrors[`appliances.${idx}.name`])}
                       onChange={(e) => updateAppliance(idx, { name: e.target.value })}
                     />
+                    {fieldErrors[`appliances.${idx}.name`] && (
+                      <span className="vf-field-error">
+                        {fieldErrors[`appliances.${idx}.name`]}
+                      </span>
+                    )}
                   </label>
                   <label className="vf-field">
                     <span className="vf-label">Moc (kW)</span>
@@ -931,8 +1240,14 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                       min="0.1"
                       className="vf-input tabular-nums"
                       value={app.powerKw}
+                      aria-invalid={Boolean(fieldErrors[`appliances.${idx}.powerKw`])}
                       onChange={(e) => updateAppliance(idx, { powerKw: Number(e.target.value) })}
                     />
+                    {fieldErrors[`appliances.${idx}.powerKw`] && (
+                      <span className="vf-field-error">
+                        {fieldErrors[`appliances.${idx}.powerKw`]}
+                      </span>
+                    )}
                   </label>
                   <label className="vf-field">
                     <span className="vf-label">Czas (sloty 15-min)</span>
@@ -942,13 +1257,20 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                       max="96"
                       className="vf-input tabular-nums"
                       value={app.durationSlots}
+                      aria-invalid={Boolean(fieldErrors[`appliances.${idx}.durationSlots`])}
                       onChange={(e) =>
                         updateAppliance(idx, { durationSlots: Number(e.target.value) })
                       }
                     />
-                    <span className="vf-field-hint tabular-nums">
-                      {app.durationSlots * 15} min
-                    </span>
+                    {fieldErrors[`appliances.${idx}.durationSlots`] ? (
+                      <span className="vf-field-error">
+                        {fieldErrors[`appliances.${idx}.durationSlots`]}
+                      </span>
+                    ) : (
+                      <span className="vf-field-hint tabular-nums">
+                        {app.durationSlots * 15} min
+                      </span>
+                    )}
                   </label>
                   <label className="vf-field">
                     <span className="vf-label">Start od (slot)</span>
@@ -958,13 +1280,20 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                       max="95"
                       className="vf-input tabular-nums"
                       value={app.earliestStartSlot}
+                      aria-invalid={Boolean(fieldErrors[`appliances.${idx}.earliestStartSlot`])}
                       onChange={(e) =>
                         updateAppliance(idx, { earliestStartSlot: Number(e.target.value) })
                       }
                     />
-                    <span className="vf-field-hint tabular-nums">
-                      {slotToTime(app.earliestStartSlot)}
-                    </span>
+                    {fieldErrors[`appliances.${idx}.earliestStartSlot`] ? (
+                      <span className="vf-field-error">
+                        {fieldErrors[`appliances.${idx}.earliestStartSlot`]}
+                      </span>
+                    ) : (
+                      <span className="vf-field-hint tabular-nums">
+                        {slotToTime(app.earliestStartSlot)}
+                      </span>
+                    )}
                   </label>
                   <label className="vf-field">
                     <span className="vf-label">Koniec do (slot)</span>
@@ -974,13 +1303,20 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
                       max="95"
                       className="vf-input tabular-nums"
                       value={app.latestEndSlot}
+                      aria-invalid={Boolean(fieldErrors[`appliances.${idx}.latestEndSlot`])}
                       onChange={(e) =>
                         updateAppliance(idx, { latestEndSlot: Number(e.target.value) })
                       }
                     />
-                    <span className="vf-field-hint tabular-nums">
-                      {slotToTime(app.latestEndSlot)}
-                    </span>
+                    {fieldErrors[`appliances.${idx}.latestEndSlot`] ? (
+                      <span className="vf-field-error">
+                        {fieldErrors[`appliances.${idx}.latestEndSlot`]}
+                      </span>
+                    ) : (
+                      <span className="vf-field-hint tabular-nums">
+                        {slotToTime(app.latestEndSlot)}
+                      </span>
+                    )}
                   </label>
                 </div>
               </div>

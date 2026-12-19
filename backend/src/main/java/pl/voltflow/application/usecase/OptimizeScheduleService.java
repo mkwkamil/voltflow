@@ -52,6 +52,8 @@ public final class OptimizeScheduleService implements OptimizeScheduleUseCase {
             return Either.left(new DomainError.ValidationError("command", "Optimize command must not be null"));
         }
         return findProfile(command.householdProfileId())
+                .map(profile -> profile.withSelectedDevices(
+                        command.enabledApplianceIds(), command.includeEvCharger()))
                 .flatMap(profile -> planner.fetchMarketDay(command.date())
                         .flatMap(market -> planner.plan(profile, command.mode(), market)))
                 .flatMap(schedules::save);

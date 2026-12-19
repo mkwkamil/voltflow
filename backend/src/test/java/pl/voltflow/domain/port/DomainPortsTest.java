@@ -112,6 +112,11 @@ class DomainPortsTest {
             public Either<DomainError, List<HouseholdProfile>> findAll() {
                 return Either.right(List.of(profile));
             }
+
+            @Override
+            public Either<DomainError, Void> deleteById(UUID id) {
+                return Either.right(null);
+            }
         };
         ScheduleExportPort exportPort = (schedule, format) -> ExportedSchedule.of(
                 "test." + format.fileExtension(),
