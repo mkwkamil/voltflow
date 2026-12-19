@@ -103,8 +103,8 @@ Cała aplikacja utrzymana jest w minimalistycznym stylu **MarineX (Carbon Obsidi
 - [x] **A2.2** `BatterySocChart.tsx` — wykres poziomu naładowania magazynu energii (`SoC %`) oraz mocy ładowania/rozładowania (wyświetlany, gdy profil ma magazyn energii).
 - [x] **A2.3** `ScheduleTable.tsx` — rozwijana/filtrowalna tabela 96 slotów (opcjonalnie filtr „tylko aktywne urządzenia” / „tylko godziny szczytu”).
 
-### [ ] Krok A3: Alerty cen ujemnych i zalecenia (`src/features/dashboard/`)
-- [ ] **A3.1** `RecommendationsPanel.tsx` — czytelne karty dla każdego wariantu `NegativePriceRecommendation` (`CHARGE_BATTERY`, `CHARGE_EV`, `SHIFT_APPLIANCE`, `INCREASE_CONSUMPTION`) z oknem czasowym, minimalną ceną RCE i konkretnym opisem zalecenia.
+### [x] Krok A3: Alerty cen ujemnych i zalecenia (`src/features/dashboard/`)
+- [x] **A3.1** `RecommendationsPanel.tsx` — czytelne karty dla każdego wariantu `NegativePriceRecommendation` (`CHARGE_BATTERY`, `CHARGE_EV`, `SHIFT_APPLIANCE`, `INCREASE_CONSUMPTION`) z oknem czasowym, minimalną ceną RCE i konkretnym opisem zalecenia.
 
 ### [ ] Krok A4: Widok Rynku Energii i Kompasu PSE (`src/features/market/`)
 - [ ] **A4.1** `MarketPricesPage.tsx` — pobiera `GET /api/v1/market/prices?date=...&profileId=...`, wyświetla kurs EUR/PLN z NBP (wraz z datą tabeli) oraz baner wykrytych okien cen ujemnych.

@@ -23,6 +23,7 @@ import { ErrorBanner } from '../../components/ErrorBanner';
 import { LoadingState } from '../../components/LoadingState';
 import { BatterySocChart } from './BatterySocChart';
 import { EnergyFlowChart } from './EnergyFlowChart';
+import { RecommendationsPanel } from './RecommendationsPanel';
 import { ScheduleKpiCards } from './ScheduleKpiCards';
 import { ScheduleTable } from './ScheduleTable';
 import './dashboard.css';
@@ -273,6 +274,8 @@ export function DashboardPage({
               ID: {schedule.id}
             </span>
           </div>
+
+          <RecommendationsPanel recommendations={schedule.recommendations} />
 
           <div className="vf-charts-stack">
             <EnergyFlowChart slots={schedule.slots} />
