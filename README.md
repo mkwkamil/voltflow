@@ -28,7 +28,7 @@ VoltFlow łączy w czasie rzeczywistym dane z trzech zewnętrznych API (**PSE**,
 
 | Warstwa | Technologie |
 |---|---|
-| **Backend** | Java 21, Spring Boot 4.2.0, Spring Data JPA, Hibernate 7, Flyway, Vavr (`Either` / `Try` / `Option`), Resilience4j (Retry + Circuit Breaker), Jackson 3 |
+| **Backend** | Java 21, Spring Boot 4.2.0, Spring Data JPA, Hibernate 7, Flyway, Vavr (`Either` / `Try` / `Option`), Resilience4j (Retry + Circuit Breaker), Caffeine Cache, springdoc-openapi (Swagger UI), Jackson 3 |
 | **Baza danych** | PostgreSQL 16 (migracje Flyway `V1`, `V2`) |
 | **Frontend** | React 19, TypeScript, Vite 8, Recharts 3, Lucide Icons, Oxlint |
 | **Testy i jakość** | JUnit 5, AssertJ, WireMock, MockMvc, `DomainArchitectureTest`, GitHub Actions CI |
@@ -59,6 +59,7 @@ docker compose up --build
 Po uruchomieniu:
 - Frontend: **http://localhost:5173** *(Nginx serwuje build produkcyjny i proxuje `/api/*` do backendu)*
 - Backend API: **http://localhost:8080**
+- Swagger UI (OpenAPI 3): **http://localhost:8080/swagger-ui.html**
 - PostgreSQL: `localhost:5432` (baza: `voltflow`, użytkownik: `voltflow`)
 
 Zatrzymanie kontenerów:

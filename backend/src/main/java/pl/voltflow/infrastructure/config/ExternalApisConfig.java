@@ -10,6 +10,9 @@ import org.springframework.web.client.RestClient;
 import pl.voltflow.domain.port.out.EnergyMarketPort;
 import pl.voltflow.domain.port.out.ExchangeRatePort;
 import pl.voltflow.domain.port.out.SolarForecastPort;
+import pl.voltflow.infrastructure.adapter.out.external.cache.CachingEnergyMarketAdapter;
+import pl.voltflow.infrastructure.adapter.out.external.cache.CachingExchangeRateAdapter;
+import pl.voltflow.infrastructure.adapter.out.external.cache.CachingSolarForecastAdapter;
 import pl.voltflow.infrastructure.adapter.out.external.common.ExternalApisProperties;
 import pl.voltflow.infrastructure.adapter.out.external.common.ResilientCallExecutor;
 import pl.voltflow.infrastructure.adapter.out.external.nbp.NbpExchangeRateAdapter;
@@ -18,6 +21,7 @@ import pl.voltflow.infrastructure.adapter.out.external.openmeteo.OpenMeteoSolarF
 import pl.voltflow.infrastructure.adapter.out.external.pse.PseEnergyMarketAdapter;
 
 import java.net.http.HttpClient;
+import java.time.Duration;
 
 /**
  * Wires external API adapters (PSE, Open-Meteo, NBP) and Resilience4j registries as Spring beans.
@@ -50,7 +54,8 @@ public class ExternalApisConfig {
             ResilientCallExecutor callExecutor
     ) {
         RestClient restClient = buildRestClient(properties.nbp().baseUrl(), properties);
-        return new NbpExchangeRateAdapter(restClient, callExecutor, new NbpXmlParser());
+        ExchangeRatePort rawAdapter = new NbpExchangeRateAdapter(restClient, callExecutor, new NbpXmlParser());
+        return new CachingExchangeRateAdapter(rawAdapter, Duration.ofHours(6));
     }
 
     @Bean
@@ -59,7 +64,8 @@ public class ExternalApisConfig {
             ResilientCallExecutor callExecutor
     ) {
         RestClient restClient = buildRestClient(properties.openMeteo().baseUrl(), properties);
-        return new OpenMeteoSolarForecastAdapter(restClient, callExecutor);
+        SolarForecastPort rawAdapter = new OpenMeteoSolarForecastAdapter(restClient, callExecutor);
+        return new CachingSolarForecastAdapter(rawAdapter, Duration.ofMinutes(30));
     }
 
     @Bean
@@ -68,7 +74,8 @@ public class ExternalApisConfig {
             ResilientCallExecutor callExecutor
     ) {
         RestClient restClient = buildRestClient(properties.pse().baseUrl(), properties);
-        return new PseEnergyMarketAdapter(restClient, callExecutor);
+        EnergyMarketPort rawAdapter = new PseEnergyMarketAdapter(restClient, callExecutor);
+        return new CachingEnergyMarketAdapter(rawAdapter, Duration.ofMinutes(15));
     }
 
     private static RestClient buildRestClient(String baseUrl, ExternalApisProperties properties) {
