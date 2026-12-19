@@ -10,5 +10,32 @@ services:
       - "5432:5432"
     volumes:
       - voltflow_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U voltflow -d voltflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: voltflow-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/voltflow
+      SPRING_DATASOURCE_USERNAME: voltflow
+      SPRING_DATASOURCE_PASSWORD: voltflow_dev_password
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build: ./frontend
+    container_name: voltflow-frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
 volumes:
   voltflow_pgdata:
