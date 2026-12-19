@@ -133,18 +133,18 @@ Cała aplikacja utrzymana jest w minimalistycznym stylu **MarineX (Carbon Obsidi
   - karty różnic i oszczędności: oszczędność w **PLN**, **EUR**, **%**, zmiana autokonsumpcji (punkty procentowe) i poboru z sieci (`kWh`).
 - [x] **B2.2** `ComparisonChart.tsx` — wykres słupkowy w Recharts porównujący oba scenariusze (koszt netto PLN/EUR, pobór z sieci, eksport, autokonsumpcja).
 
-### [ ] Krok B3: Historia i Statystyki Historyczne (`src/features/history/`)
-- [ ] **B3.1** `HistoryStatsPage.tsx` — wybór zakresu dat (`from` – `to`, domyślnie ostatnie 30 dni) i równoległe pobranie `GET /api/v1/schedules` oraz `GET /api/v1/statistics`.
-- [ ] **B3.2** `StatisticsSummaryCards.tsx` — tabela/karty metryk (`average`, `median`, `min`, `max`) dla: kosztu netto PLN, kosztu netto EUR, autokonsumpcji `%`, produkcji PV `kWh`, poboru z sieci `kWh` (z czytelnym stanem pustym, gdy brak historii dla zakresu).
-- [ ] **B3.3** `HistoryTableAndChart.tsx` — wykres trendu kosztów i produkcji PV dzień po dniu (Recharts) + tabela zapisanych dni z szybkimi przyciskami eksportu **CSV / JSON**.
+### [x] Krok B3: Historia i Statystyki Historyczne (`src/features/history/`)
+- [x] **B3.1** `HistoryStatsPage.tsx` — wybór zakresu dat (`from` – `to`, domyślnie ostatnie 30 dni) i równoległe pobranie `GET /api/v1/schedules` oraz `GET /api/v1/statistics`.
+- [x] **B3.2** `StatisticsSummaryCards.tsx` — tabela/karty metryk (`average`, `median`, `min`, `max`) dla: kosztu netto PLN, kosztu netto EUR, autokonsumpcji `%`, produkcji PV `kWh`, poboru z sieci `kWh` (z czytelnym stanem pustym, gdy brak historii dla zakresu).
+- [x] **B3.3** `HistoryTableAndChart.tsx` — wykres trendu kosztów i produkcji PV dzień po dniu (Recharts) + tabela zapisanych dni z szybkimi przyciskami eksportu **CSV / JSON**.
 
 ---
 
 ## Finalizacja Fazy 4 (Integracja i Weryfikacja E2E)
 
 ### [ ] Krok F1: Spięcie widoków i weryfikacja końcowa
-- [ ] **F1.1** Podpięcie wszystkich 5 gotowych widoków w `App.tsx` (zastąpienie placeholderów po mergu Ścieżki A i Ścieżki B).
-- [ ] **F1.2** Weryfikacja jakości kodu:
+- [x] **F1.1** Podpięcie wszystkich 5 gotowych widoków w `App.tsx` (zastąpienie placeholderów po mergu Ścieżki A i Ścieżki B).
+- [x] **F1.2** Weryfikacja jakości kodu:
   ```bash
   cd frontend && npm run lint && npm run build
   ```
