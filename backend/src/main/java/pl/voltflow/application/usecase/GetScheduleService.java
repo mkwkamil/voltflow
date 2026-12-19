@@ -49,4 +49,21 @@ public final class GetScheduleService implements GetScheduleQuery {
         }
         return schedules.findByProfileAndDateRange(householdProfileId, from, to);
     }
+
+    @Override
+    public Either<DomainError, Void> deleteById(UUID scheduleId) {
+        if (scheduleId == null) {
+            return Either.left(new DomainError.ValidationError("scheduleId", "Schedule id must not be null"));
+        }
+        return schedules.deleteById(scheduleId);
+    }
+
+    @Override
+    public Either<DomainError, Void> deleteAllByProfileId(UUID householdProfileId) {
+        if (householdProfileId == null) {
+            return Either.left(new DomainError.ValidationError(
+                    "householdProfileId", "Household profile id must not be null"));
+        }
+        return schedules.deleteAllByProfileId(householdProfileId);
+    }
 }

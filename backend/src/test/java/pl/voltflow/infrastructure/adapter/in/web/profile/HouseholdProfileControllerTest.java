@@ -31,6 +31,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -210,6 +211,28 @@ class HouseholdProfileControllerTest {
         mockMvc.perform(get("/api/v1/profiles"))
                 .andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.source").value("POSTGRESQL"));
+    }
+
+    @Test
+    void deleteReturns204WhenProfileExists() throws Exception {
+        UUID id = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        when(profileUseCase.deleteById(id)).thenReturn(Either.right(null));
+
+        mockMvc.perform(delete("/api/v1/profiles/{id}", id))
+                .andExpect(status().isNoContent());
+
+        verify(profileUseCase).deleteById(id);
+    }
+
+    @Test
+    void deleteReturns404WhenProfileMissing() throws Exception {
+        UUID id = UUID.fromString("99999999-9999-9999-9999-999999999999");
+        when(profileUseCase.deleteById(id)).thenReturn(Either.left(
+                new DomainError.NotFoundError("HouseholdProfile", id.toString(), "Household profile not found: " + id)));
+
+        mockMvc.perform(delete("/api/v1/profiles/{id}", id))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Resource Not Found"));
     }
 
     private static HouseholdProfile fullProfile(UUID id) {

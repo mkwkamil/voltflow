@@ -1,4 +1,4 @@
-import { ArrowDownToLine, Calendar, Coins, Percent, Sun } from 'lucide-react';
+import { ArrowDownToLine, Coins, Percent, Sun } from 'lucide-react';
 import type { HistoricalStatisticsResponse, MetricStatsDto } from '../../api/types';
 
 interface StatisticsSummaryCardsProps {
@@ -72,23 +72,7 @@ export function StatisticsSummaryCards({ stats }: StatisticsSummaryCardsProps) {
   ];
 
   return (
-    <section aria-label="Statystyki historyczne">
-      <div className="vf-meta-strip" style={{ marginBottom: 14 }}>
-        <div className="vf-meta-group">
-          <Calendar size={15} style={{ color: 'var(--accent-primary)' }} />
-          <span>
-            Okres analizy:{' '}
-            <strong className="tabular-nums" style={{ color: 'var(--text-primary)' }}>
-              {stats.fromDate} – {stats.toDate}
-            </strong>
-          </span>
-        </div>
-        <span className="vf-badge vf-badge-primary tabular-nums">
-          Przeanalizowane dni: {stats.daysCount}
-        </span>
-      </div>
-
-      <div className="vf-stats-grid">
+    <section className="vf-stats-grid" aria-label="Statystyki historyczne">
         {configs.map((cfg) => {
           const Icon = cfg.icon;
           return (
@@ -133,7 +117,6 @@ export function StatisticsSummaryCards({ stats }: StatisticsSummaryCardsProps) {
             </article>
           );
         })}
-      </div>
     </section>
   );
 }

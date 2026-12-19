@@ -18,4 +18,6 @@ public interface HouseholdProfileRepositoryPort {
     Either<DomainError, Option<HouseholdProfile>> findById(UUID id);
 
     Either<DomainError, List<HouseholdProfile>> findAll();
+
+    Either<DomainError, Void> deleteById(UUID id);
 }

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Bar,
   CartesianGrid,
@@ -9,23 +9,54 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { FileJson, FileSpreadsheet, History, Loader2, TrendingUp } from 'lucide-react';
+import { FileJson, FileSpreadsheet, History, Loader2, Trash2, TrendingUp } from 'lucide-react';
 import type { DailyScheduleResponse, ExportFormat, OptimizationMode } from '../../api/types';
 
 interface HistoryTableAndChartProps {
   schedules: DailyScheduleResponse[];
   onExport: (scheduleId: string, format: ExportFormat) => void;
   exportingKey: string | null;
+  onDelete: (scheduleId: string) => void;
+  deletingId: string | null;
 }
 
 interface TrendPoint {
   date: string;
-  mode: OptimizationMode;
-  netCostPln: number;
-  netCostEur: number;
-  pvKwh: number;
-  gridImportKwh: number;
-  selfConsumptionPct: number;
+  shortDate: string;
+  hasData: boolean;
+  sameDayCount: number;
+  mode: OptimizationMode | null;
+  netCostPln: number | null;
+  netCostEur: number | null;
+  pvKwh: number | null;
+  gridImportKwh: number | null;
+  selfConsumptionPct: number | null;
+}
+
+type ModeFilter = 'ALL' | OptimizationMode;
+
+const MODE_FILTER_OPTIONS: Array<{ value: ModeFilter; label: string }> = [
+  { value: 'ALL', label: 'Wszystkie' },
+  { value: 'LOWEST_COST', label: 'Najniższy koszt' },
+  { value: 'MAX_SELF_CONSUMPTION', label: 'Autokonsumpcja' },
+  { value: 'GRID_RELIEF', label: 'Odciążenie sieci' },
+];
+
+function toShortDate(iso: string): string {
+  const [, month, day] = iso.split('-');
+  return month && day ? `${day}.${month}` : iso;
+}
+
+function parseUtcDate(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+function toIsoUtc(date: Date): string {
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(date.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 interface CustomTooltipProps {
@@ -56,6 +87,20 @@ function TrendTooltip({ active, payload }: CustomTooltipProps) {
   if (!active || !point) {
     return null;
   }
+
+  if (!point.hasData || point.mode === null || point.netCostPln === null) {
+    return (
+      <div className="vf-tooltip">
+        <div className="vf-tooltip-head" style={{ marginBottom: 4 }}>
+          <span className="tabular-nums">{point.date}</span>
+        </div>
+        <div style={{ color: 'var(--text-muted)', fontSize: 12 }}>
+          Brak zapisanego harmonogramu
+        </div>
+      </div>
+    );
+  }
+
   const badge = modeBadge(point.mode);
 
   return (
@@ -69,50 +114,127 @@ function TrendTooltip({ active, payload }: CustomTooltipProps) {
       <div className="vf-tooltip-row">
         <span>Koszt netto</span>
         <strong className="tabular-nums" style={{ color: 'var(--accent-primary)' }}>
-          {fmt(point.netCostPln)} zł ({fmt(point.netCostEur)} €)
+          {fmt(point.netCostPln)} zł ({fmt(point.netCostEur ?? 0)} €)
         </strong>
       </div>
       <div className="vf-tooltip-row">
         <span>Produkcja PV</span>
         <strong className="tabular-nums" style={{ color: 'var(--accent-emerald)' }}>
-          {fmt(point.pvKwh)} kWh
+          {fmt(point.pvKwh ?? 0)} kWh
         </strong>
       </div>
       <div className="vf-tooltip-row">
         <span>Pobór z sieci</span>
         <strong className="tabular-nums" style={{ color: 'var(--accent-amber)' }}>
-          {fmt(point.gridImportKwh)} kWh
+          {fmt(point.gridImportKwh ?? 0)} kWh
         </strong>
       </div>
       <div className="vf-tooltip-row">
         <span>Autokonsumpcja</span>
-        <strong className="tabular-nums">{fmt(point.selfConsumptionPct, 1)}%</strong>
+        <strong className="tabular-nums">{fmt(point.selfConsumptionPct ?? 0, 1)}%</strong>
       </div>
+      {point.sameDayCount > 1 && (
+        <div
+          style={{
+            marginTop: 6,
+            paddingTop: 6,
+            borderTop: '1px solid var(--border-subtle)',
+            fontSize: 11,
+            color: 'var(--text-muted)',
+          }}
+        >
+          Wyświetlono najnowszy z {point.sameDayCount} zapisów dla tej daty
+        </div>
+      )}
     </div>
   );
+}
+
+function formatScheduleCount(count: number): string {
+  if (count === 1) return '1 harmonogram';
+  if (count >= 2 && count <= 4) return `${count} harmonogramy`;
+  return `${count} harmonogramów`;
 }
 
 export function HistoryTableAndChart({
   schedules,
   onExport,
   exportingKey,
+  onDelete,
+  deletingId,
 }: HistoryTableAndChartProps) {
+  const [modeFilter, setModeFilter] = useState<ModeFilter>('ALL');
+
+  const filteredSchedules = useMemo(
+    () =>
+      modeFilter === 'ALL'
+        ? schedules
+        : schedules.filter((s) => s.mode === modeFilter),
+    [schedules, modeFilter],
+  );
+
   const chartData = useMemo<TrendPoint[]>(() => {
-    const sorted = [...schedules].sort((a, b) => a.date.localeCompare(b.date));
-    return sorted.map((s) => ({
-      date: s.date,
-      mode: s.mode,
-      netCostPln: s.summary.netCostPln,
-      netCostEur: s.summary.netCostEur,
-      pvKwh: s.summary.totalPvProductionKwh,
-      gridImportKwh: s.summary.totalGridImportKwh,
-      selfConsumptionPct: Math.round(s.summary.selfConsumptionRatio * 1000) / 10,
-    }));
-  }, [schedules]);
+    if (filteredSchedules.length === 0) {
+      return [];
+    }
+    const sorted = [...filteredSchedules].sort((a, b) => a.date.localeCompare(b.date));
+    const byDate = new Map<string, DailyScheduleResponse>();
+    const countsByDate = new Map<string, number>();
+    for (const s of sorted) {
+      byDate.set(s.date, s);
+      countsByDate.set(s.date, (countsByDate.get(s.date) ?? 0) + 1);
+    }
+
+    const toPoint = (date: string, s?: DailyScheduleResponse): TrendPoint => {
+      if (!s) {
+        return {
+          date,
+          shortDate: toShortDate(date),
+          hasData: false,
+          sameDayCount: 0,
+          mode: null,
+          netCostPln: null,
+          netCostEur: null,
+          pvKwh: null,
+          gridImportKwh: null,
+          selfConsumptionPct: null,
+        };
+      }
+      return {
+        date,
+        shortDate: toShortDate(date),
+        hasData: true,
+        sameDayCount: countsByDate.get(date) ?? 1,
+        mode: s.mode,
+        netCostPln: s.summary.netCostPln,
+        netCostEur: s.summary.netCostEur,
+        pvKwh: s.summary.totalPvProductionKwh,
+        gridImportKwh: s.summary.totalGridImportKwh,
+        selfConsumptionPct: Math.round(s.summary.selfConsumptionRatio * 1000) / 10,
+      };
+    };
+
+    const firstDate = parseUtcDate(sorted[0].date);
+    const lastDate = parseUtcDate(sorted[sorted.length - 1].date);
+    const spanDays = Math.round((lastDate.getTime() - firstDate.getTime()) / 86_400_000);
+
+    if (spanDays > 120) {
+      return Array.from(byDate.entries()).map(([date, s]) => toPoint(date, s));
+    }
+
+    const points: TrendPoint[] = [];
+    const cursor = new Date(firstDate);
+    while (cursor <= lastDate) {
+      const iso = toIsoUtc(cursor);
+      points.push(toPoint(iso, byDate.get(iso)));
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+    return points;
+  }, [filteredSchedules]);
 
   const tableRows = useMemo(
-    () => [...schedules].sort((a, b) => b.date.localeCompare(a.date)),
-    [schedules],
+    () => [...filteredSchedules].sort((a, b) => b.date.localeCompare(a.date)),
+    [filteredSchedules],
   );
 
   return (
@@ -125,20 +247,36 @@ export function HistoryTableAndChart({
             Trend dzienny: koszt netto, produkcja PV i pobór z sieci
           </h2>
 
-          <div className="vf-chart-legend">
-            <span className="vf-legend-item">
-              <span className="vf-legend-dot" style={{ backgroundColor: 'var(--accent-primary)' }} />
-              Koszt (PLN)
-            </span>
-            <span className="vf-legend-item">
-              <span className="vf-legend-dot" style={{ backgroundColor: 'var(--accent-emerald)' }} />
-              Produkcja PV (kWh)
-            </span>
-            <span className="vf-legend-item">
-              <span className="vf-legend-dot" style={{ backgroundColor: 'var(--accent-amber)' }} />
-              Pobór z sieci (kWh)
-            </span>
+          <div className="vf-filter-group" role="tablist" aria-label="Filtruj po trybie">
+            {MODE_FILTER_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                role="tab"
+                aria-selected={modeFilter === opt.value}
+                className="vf-filter-btn"
+                data-active={modeFilter === opt.value}
+                onClick={() => setModeFilter(opt.value)}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
+        </div>
+
+        <div className="vf-chart-legend">
+          <span className="vf-legend-item">
+            <span className="vf-legend-dot" style={{ backgroundColor: 'var(--accent-primary)' }} />
+            Koszt (PLN)
+          </span>
+          <span className="vf-legend-item">
+            <span className="vf-legend-dot" style={{ backgroundColor: 'var(--accent-emerald)' }} />
+            Produkcja PV (kWh)
+          </span>
+          <span className="vf-legend-item">
+            <span className="vf-legend-dot" style={{ backgroundColor: 'var(--accent-amber)' }} />
+            Pobór z sieci (kWh)
+          </span>
         </div>
 
         <div className="vf-history-chart-box">
@@ -146,7 +284,8 @@ export function HistoryTableAndChart({
             <ComposedChart data={chartData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
               <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
               <XAxis
-                dataKey="date"
+                dataKey="shortDate"
+                minTickGap={16}
                 stroke="var(--chart-axis)"
                 tick={{ fill: 'var(--chart-axis)', fontSize: 11 }}
                 tickLine={false}
@@ -197,9 +336,10 @@ export function HistoryTableAndChart({
                 type="monotone"
                 dataKey="netCostPln"
                 name="Koszt netto"
+                connectNulls={false}
                 stroke="var(--accent-primary)"
                 strokeWidth={2.5}
-                dot={{ r: 3 }}
+                dot={{ r: 3.5 }}
                 activeDot={{ r: 5 }}
               />
             </ComposedChart>
@@ -215,7 +355,7 @@ export function HistoryTableAndChart({
             Zapisane harmonogramy
           </h2>
           <span className="vf-badge vf-badge-primary tabular-nums">
-            {tableRows.length} dni
+            {formatScheduleCount(tableRows.length)}
           </span>
         </div>
 
@@ -229,7 +369,7 @@ export function HistoryTableAndChart({
                 <th>PV (kWh)</th>
                 <th>Autokonsumpcja</th>
                 <th>Pobór z sieci</th>
-                <th>Eksport</th>
+                <th>Akcje</th>
               </tr>
             </thead>
             <tbody>
@@ -238,6 +378,8 @@ export function HistoryTableAndChart({
                 const selfPct = Math.round(schedule.summary.selfConsumptionRatio * 1000) / 10;
                 const csvBusy = exportingKey === `${schedule.id}:CSV`;
                 const jsonBusy = exportingKey === `${schedule.id}:JSON`;
+                const isDeletingThis = deletingId === schedule.id;
+                const rowBusy = exportingKey !== null || deletingId !== null;
 
                 return (
                   <tr key={schedule.id}>
@@ -263,7 +405,7 @@ export function HistoryTableAndChart({
                         <button
                           type="button"
                           className="vf-btn vf-btn-xs"
-                          disabled={exportingKey !== null}
+                          disabled={rowBusy}
                           onClick={() => onExport(schedule.id, 'CSV')}
                         >
                           {csvBusy ? (
@@ -276,7 +418,7 @@ export function HistoryTableAndChart({
                         <button
                           type="button"
                           className="vf-btn vf-btn-xs"
-                          disabled={exportingKey !== null}
+                          disabled={rowBusy}
                           onClick={() => onExport(schedule.id, 'JSON')}
                         >
                           {jsonBusy ? (
@@ -285,6 +427,20 @@ export function HistoryTableAndChart({
                             <FileJson size={12} />
                           )}
                           JSON
+                        </button>
+                        <button
+                          type="button"
+                          className="vf-history-delete-btn"
+                          disabled={rowBusy}
+                          aria-label={`Usuń harmonogram z ${schedule.date}`}
+                          title="Usuń harmonogram"
+                          onClick={() => onDelete(schedule.id)}
+                        >
+                          {isDeletingThis ? (
+                            <Loader2 size={14} className="vf-spinner" />
+                          ) : (
+                            <Trash2 size={14} />
+                          )}
                         </button>
                       </div>
                     </td>

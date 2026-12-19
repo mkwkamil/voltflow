@@ -42,4 +42,12 @@ public final class ManageHouseholdProfileService implements ManageHouseholdProfi
     public Either<DomainError, List<HouseholdProfile>> findAll() {
         return profiles.findAll();
     }
+
+    @Override
+    public Either<DomainError, Void> deleteById(UUID id) {
+        if (id == null) {
+            return Either.left(new DomainError.ValidationError("id", "Household profile id must not be null"));
+        }
+        return profiles.deleteById(id);
+    }
 }

@@ -23,4 +23,8 @@ public interface ScheduleRepositoryPort {
             LocalDate from,
             LocalDate to
     );
+
+    Either<DomainError, Void> deleteById(UUID id);
+
+    Either<DomainError, Void> deleteAllByProfileId(UUID householdProfileId);
 }

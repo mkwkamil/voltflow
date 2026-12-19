@@ -161,4 +161,23 @@ public record HouseholdProfile(
                 distributionTariff,
                 vatRate);
     }
+
+    public HouseholdProfile withSelectedDevices(Option<Set<String>> enabledApplianceIds, boolean includeEvCharger) {
+        Objects.requireNonNull(enabledApplianceIds, "enabledApplianceIds option must not be null");
+        Option<EvCharger> selectedEv = includeEvCharger ? evCharger : Option.none();
+        List<Appliance> selectedAppliances = enabledApplianceIds
+                .map(ids -> appliances.stream().filter(a -> ids.contains(a.id())).toList())
+                .getOrElse(appliances);
+        return new HouseholdProfile(
+                id,
+                name,
+                location,
+                baseLoadKw,
+                pvInstallation,
+                energyStorage,
+                selectedEv,
+                selectedAppliances,
+                distributionTariff,
+                vatRate);
+    }
 }

@@ -16,4 +16,6 @@ public interface SpringDataDailyScheduleRepository extends JpaRepository<DailySc
             LocalDate from,
             LocalDate to
     );
+
+    void deleteByHouseholdProfileId(UUID householdProfileId);
 }

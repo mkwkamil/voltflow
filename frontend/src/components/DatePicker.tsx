@@ -4,6 +4,7 @@ import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 interface DatePickerProps {
   value: string; // YYYY-MM-DD
   onChange: (isoDate: string) => void;
+  align?: 'left' | 'right';
 }
 
 const MONTHS_PL = [
@@ -64,7 +65,7 @@ function offsetIsoDate(daysOffset: number): string {
   return toIsoDate(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-export function DatePicker({ value, onChange }: DatePickerProps) {
+export function DatePicker({ value, onChange, align = 'right' }: DatePickerProps) {
   const parsed = parseIsoDate(value);
   const [open, setOpen] = useState(false);
   const [viewYear, setViewYear] = useState(parsed.year);
@@ -172,7 +173,12 @@ export function DatePicker({ value, onChange }: DatePickerProps) {
       </button>
 
       {open && (
-        <div className="vf-datepicker-popover" role="dialog" aria-label="Wybierz datę">
+        <div
+          className="vf-datepicker-popover"
+          data-align={align}
+          role="dialog"
+          aria-label="Wybierz datę"
+        >
           <div className="vf-datepicker-presets">
             <button
               type="button"

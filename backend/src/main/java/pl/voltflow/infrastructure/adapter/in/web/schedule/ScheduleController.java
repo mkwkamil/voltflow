@@ -1,12 +1,14 @@
 package pl.voltflow.infrastructure.adapter.in.web.schedule;
 
 import io.vavr.control.Either;
+import io.vavr.control.Option;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,6 +39,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -69,7 +72,16 @@ public class ScheduleController {
 
     @PostMapping("/optimize")
     public ResponseEntity<?> optimize(@Valid @RequestBody OptimizeScheduleRequest request) {
-        return OptimizeScheduleCommand.of(request.householdProfileId(), request.date(), request.mode())
+        Option<Set<String>> enabledAppliances = request.enabledApplianceIds() == null
+                ? Option.none()
+                : Option.some(Set.copyOf(request.enabledApplianceIds()));
+        boolean includeEv = request.includeEvCharger() == null || request.includeEvCharger();
+        return OptimizeScheduleCommand.of(
+                        request.householdProfileId(),
+                        request.date(),
+                        request.mode(),
+                        enabledAppliances,
+                        includeEv)
                 .flatMap(optimizeScheduleUseCase::optimize)
                 .fold(
                         DomainErrorHttpMapper::toErrorResponse,
@@ -106,6 +118,24 @@ public class ScheduleController {
                             }
                             return ResponseEntity.ok(responses);
                         }
+                );
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteById(@PathVariable UUID id) {
+        return getScheduleQuery.deleteById(id)
+                .fold(
+                        DomainErrorHttpMapper::toErrorResponse,
+                        ignored -> ResponseEntity.noContent().build()
+                );
+    }
+
+    @DeleteMapping
+    public ResponseEntity<?> deleteByProfile(@RequestParam UUID profileId) {
+        return getScheduleQuery.deleteAllByProfileId(profileId)
+                .fold(
+                        DomainErrorHttpMapper::toErrorResponse,
+                        ignored -> ResponseEntity.noContent().build()
                 );
     }
 

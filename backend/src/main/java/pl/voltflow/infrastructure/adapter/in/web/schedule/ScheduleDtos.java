@@ -19,7 +19,9 @@ public final class ScheduleDtos {
     public record OptimizeScheduleRequest(
             @NotNull(message = "householdProfileId is required") UUID householdProfileId,
             @NotNull(message = "date is required") LocalDate date,
-            @NotNull(message = "mode is required") OptimizationMode mode
+            @NotNull(message = "mode is required") OptimizationMode mode,
+            List<String> enabledApplianceIds,
+            Boolean includeEvCharger
     ) {
     }
 

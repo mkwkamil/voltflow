@@ -105,6 +105,8 @@ export interface OptimizeScheduleRequest {
   householdProfileId: string;
   date: string; // YYYY-MM-DD
   mode: OptimizationMode;
+  enabledApplianceIds?: string[];
+  includeEvCharger?: boolean;
 }
 
 export interface CompareScenariosRequest {

@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -70,6 +71,20 @@ class ScheduleControllerTest {
                     UUID profileId, LocalDate from, LocalDate to
             ) {
                 return Either.right(List.of(sample));
+            }
+
+            @Override
+            public Either<DomainError, Void> deleteById(UUID id) {
+                if (!id.equals(SCHEDULE_ID)) {
+                    return Either.left(new DomainError.NotFoundError(
+                            "DailySchedule", id.toString(), "Schedule not found: " + id));
+                }
+                return Either.right(null);
+            }
+
+            @Override
+            public Either<DomainError, Void> deleteAllByProfileId(UUID profileId) {
+                return Either.right(null);
             }
         };
         CompareScenariosUseCase compareUseCase = cmd -> ScenarioComparison.of(
@@ -108,6 +123,11 @@ class ScheduleControllerTest {
             @Override
             public Either<DomainError, List<HouseholdProfile>> findAll() {
                 return Either.right(List.of(profile));
+            }
+
+            @Override
+            public Either<DomainError, Void> deleteById(UUID id) {
+                return Either.right(null);
             }
         };
 
@@ -197,6 +217,25 @@ class ScheduleControllerTest {
                         containsString("voltflow-schedule-2026-06-15-lowest_cost.csv")))
                 .andExpect(content().contentType("text/csv"))
                 .andExpect(content().string(containsString("slot_index,net_cost_pln")));
+    }
+
+    @Test
+    void deleteByIdReturns204Or404ProblemDetail() throws Exception {
+        mockMvc.perform(delete("/api/v1/schedules/{id}", SCHEDULE_ID))
+                .andExpect(status().isNoContent());
+
+        UUID missingId = UUID.randomUUID();
+        mockMvc.perform(delete("/api/v1/schedules/{id}", missingId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Resource Not Found"))
+                .andExpect(jsonPath("$.resource").value("DailySchedule"));
+    }
+
+    @Test
+    void deleteByProfileReturns204() throws Exception {
+        mockMvc.perform(delete("/api/v1/schedules")
+                        .param("profileId", PROFILE_ID.toString()))
+                .andExpect(status().isNoContent());
     }
 
     private static DailySchedule sampleSchedule() {
